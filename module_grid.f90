@@ -40,6 +40,8 @@
 
 module module_grid
 
+use module_utils
+
 ! DECLARATIONS =================================================================
 integer                           :: grid_err
 real,   allocatable, dimension(:) :: FF                                     ,&
@@ -101,14 +103,12 @@ contains
         call func_message( interactive                                          ,&
              & "    ERROR: Not enough memory for allocating grid data fields")
         grid_err=1
-        goto 999
+        return
     endif
     
     do i=1,panel_num
         ! in case of quadrilateral panel
-        if ( panel_type(i) .eq. 1   .or. &
-           & panel_type(i) .eq. 10  .or. &
-           & panel_type(i) .eq. 20  ) then
+        if (panel_type(i) .eq. 1) then
             call grid_panel_quad( interactive                                       ,&
                                 & collcalc                                          ,&
                                 & farfield                                          ,&
@@ -129,9 +129,7 @@ contains
                                 & d1(i),d2(i),d3(i),d4(i)                           ,&
                                 & grid_err                                          )
         ! in case of triangular panel
-        elseif ( panel_type(i) .eq. 2   .or.&
-               & panel_type(i) .eq. 11  .or.&
-               & panel_type(i) .eq. 21  ) then
+        elseif (panel_type(i) .eq. 2) then
             call grid_panel_tri( interactive                                ,&
                                & collcalc                                   ,&
                                & farfield                                   ,&
@@ -153,11 +151,9 @@ contains
                                & grid_err                                   )
         endif
         if (grid_err .eq. 1) then
-            goto 999
+            return
         endif
     enddo
-    
-999 continue
     
     return
     end subroutine grid
@@ -243,7 +239,7 @@ contains
         call func_message( interactive                                      ,&
                          & "ERROR: Panel with zero or negative surface detected")
         grid_err=1
-        goto 888
+        return
     endif
     
     ! normalizing normal vector to unit vector
@@ -260,7 +256,7 @@ contains
         call func_message( interactive                                      ,&
                          & "ERROR: Zero length lengthwise unit vector detected")
         grid_err=1
-        goto 888
+        return
     endif
     l1=lx/l_mod
     l2=ly/l_mod
@@ -308,7 +304,7 @@ contains
             call func_message( interactive                                      ,&
                              & "ERROR: Zero sum of panel sides detected")
             grid_err=1
-            goto 888
+            return
         endif
         
         ! panel side centers
@@ -345,8 +341,6 @@ contains
     colx=cx - colldist*n1
     coly=cy - colldist*n2
     colz=cz - colldist*n3
-
-888 continue
 
     return
     end subroutine grid_panel_quad
@@ -434,7 +428,7 @@ contains
         call func_message( interactive                                      ,&
                          & "ERROR: Panel with zero surface detected")
         grid_err=1
-        goto 777
+        return
     endif
     
     ! normalizing normal vector to unit vector
@@ -451,7 +445,7 @@ contains
         call func_message( interactive                                      ,&
                          & "ERROR: Zero length lengthwise unit vector detected")
         grid_err=1
-        goto 777
+        return
     endif
     l1=lx/l_mod
     l2=ly/l_mod
@@ -495,7 +489,7 @@ contains
             call func_message( interactive                                      ,&
                              & "ERROR: Zero sum of panel sides detected")
             grid_err=1
-            goto 777
+            return
         endif
         
         ! panel side centers
@@ -527,8 +521,6 @@ contains
     colx=cx - colldist*n1
     coly=cy - colldist*n2
     colz=cz - colldist*n3
-
-777 continue
 
     return
     end subroutine grid_panel_tri
