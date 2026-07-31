@@ -213,6 +213,53 @@ subroutine freeresource()
     if (allocated(z_node)) deallocate(z_node)
 end subroutine freeresource
 
+subroutine write_potential(output_name, phi)
+
+    character(len=*), intent(in) :: output_name
+    real,             intent(in) :: phi(panel_num,6)
+
+    integer :: i
+    integer :: variable_index
+    integer :: output_unit
+
+    open(newunit=output_unit, file=output_name, status="replace")
+
+    write(output_unit,'(A)') 'TITLE = "APAME boundary potential"'
+    write(output_unit,'(A)') 'VARIABLES = "X", "Y", "Z", ' //              &
+                           & '"Phi_Tx", "Phi_Ty", "Phi_Tz", ' //            &
+                           & '"Phi_Rx", "Phi_Ry", "Phi_Rz", ' //            &
+                           & '"Normal_X", "Normal_Y", "Normal_Z"'
+    write(output_unit,'(A,I0,A,I0,A)') 'ZONE T="Boundary", N=', node_num,   &
+        & ', E=', panel_num, ', DATAPACKING=BLOCK, '                        &
+        & //'ZONETYPE=FEQUADRILATERAL, VARLOCATION=([4-12]=CELLCENTERED)'
+
+    write(output_unit,'(5(1X,ES24.15E3))') x_node
+    write(output_unit,'(5(1X,ES24.15E3))') y_node
+    write(output_unit,'(5(1X,ES24.15E3))') z_node
+
+    do variable_index = 1, 6
+        write(output_unit,'(5(1X,ES24.15E3))') phi(:,variable_index)
+    enddo
+    write(output_unit,'(5(1X,ES24.15E3))') n1
+    write(output_unit,'(5(1X,ES24.15E3))') n2
+    write(output_unit,'(5(1X,ES24.15E3))') n3
+
+    do i = 1, panel_num
+        if (panel_type(i) .eq. 1) then
+            write(output_unit,'(4(1X,I10))') node1(i), node2(i), node3(i),  &
+                                           & node4(i)
+        else
+            ! Tecplot represents a triangle in an FEQUADRILATERAL zone by
+            ! repeating its third node.
+            write(output_unit,'(4(1X,I10))') node1(i), node2(i), node3(i),  &
+                                           & node3(i)
+        endif
+    enddo
+
+    close(output_unit)
+
+end subroutine write_potential
+
 subroutine grid(grid_err)
 
     integer :: panel_index

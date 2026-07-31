@@ -73,10 +73,6 @@ if (alloc_stat .ne. 0) then
     stop 1
 endif
 
-! The mesh connectivity is no longer needed after the influence matrices have
-! been assembled. Releasing it reduces peak memory during the dense solve.
-call freeresource()
-
 call func_message("Solving the six potential systems...")
 call gesv( panel_num, numVars, a, panel_num, ipiv, rhs, panel_num,          &
          & info_solver )
@@ -94,7 +90,8 @@ endif
 potential = -rhs
 call addedmass(potential, S, panel_num, cx, cy, cz, (/n1,n2,n3/))
 
-call write_potential("potential.dat", potential, panel_num, cx, cy, cz)
+call write_potential("potential.dat", potential)
+call freeresource()
 call write_added_mass("added_mass.dat", am)
 
 write(*,'(/,A)') "Added-mass matrix:"
@@ -107,24 +104,6 @@ deallocate(a, rhs, ipiv, potential)
 close(2)
 
 contains
-
-subroutine write_potential(output_name, phi, panel_count, x, y, z)
-    character(len=*), intent(in)                 :: output_name
-    integer,          intent(in)                 :: panel_count
-    real,             intent(in)                 :: phi(panel_count, numVars)
-    real,             intent(in)                 :: x(panel_count)
-    real,             intent(in)                 :: y(panel_count)
-    real,             intent(in)                 :: z(panel_count)
-    integer                                      :: i
-    integer                                      :: output_unit
-
-    open(newunit=output_unit, file=output_name, status="replace")
-    write(output_unit,'(A)') "# panel x y z phi_Tx phi_Ty phi_Tz phi_Rx phi_Ry phi_Rz"
-    do i = 1, panel_count
-        write(output_unit,'(I10,9(1X,ES24.15E3))') i, x(i), y(i), z(i), phi(i,:)
-    enddo
-    close(output_unit)
-end subroutine write_potential
 
 subroutine write_added_mass(output_name, matrix)
     character(len=*), intent(in) :: output_name
