@@ -17,7 +17,7 @@ case "${1:-build}" in
         clean
         echo "Compiling six-DOF potential and added-mass solver..."
         ifort -qopenmp -c module_utils.f90
-        ifort -qopenmp -c module_grid.f90 module_input.f90
+        ifort -qopenmp -c module_mesh.f90
         ifort -qopenmp -c module_influence.f90 module_rhs.f90 module_addedmass.f90
         ifort -qopenmp -c apame.f90
         ifort -qopenmp *.o \

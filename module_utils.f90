@@ -20,13 +20,13 @@ subroutine func_vect_mod(modulus, vector)
     modulus = sqrt(sum(vector**2))
 end subroutine func_vect_mod
 
-subroutine func_vect_prod(product, vector_a, vector_b)
+subroutine func_vect_xprod(product, vector_a, vector_b)
     real, intent(in)  :: vector_a(3), vector_b(3)
     real, intent(out) :: product(3)
 
     product(1) = vector_a(2)*vector_b(3) - vector_a(3)*vector_b(2)
     product(2) = vector_a(3)*vector_b(1) - vector_a(1)*vector_b(3)
     product(3) = vector_a(1)*vector_b(2) - vector_a(2)*vector_b(1)
-end subroutine func_vect_prod
+end subroutine func_vect_xprod
 
 end module module_utils

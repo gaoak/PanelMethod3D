@@ -7,19 +7,20 @@
 program apame
 
 use module_utils
-use module_input
-use module_grid
+use module_mesh
 use module_influence
 use module_rhs
 use module_added_mass
 implicit none
 
-integer, parameter                         :: case_num = 6
-integer                                    :: info_solver
-integer                                    :: alloc_stat
-integer, allocatable, dimension(:)         :: ipiv
-real,    allocatable, dimension(:,:)       :: potential
-character(len=100)                         :: file_name
+integer, parameter                        :: numVars = 6
+integer                                           :: info_solver
+integer                                           :: alloc_stat
+integer                                           :: input_err
+integer                                           :: grid_err
+integer, allocatable, dimension(:)  :: ipiv
+real,    allocatable, dimension(:,:)  :: potential
+character(len=100)                       :: file_name
 
 interface
     subroutine sgesv(n, nrhs, matrix, leading_a, pivots, solutions,          &
@@ -41,16 +42,14 @@ endif
 open(unit=2, file=trim(file_name)//".log", status="replace")
 
 call func_message("Reading Gmsh surface mesh...")
-call inputmsh(file_name)
+call inputmsh(file_name, input_err)
 if (input_err .ne. 0) then
     close(2)
     stop 1
 endif
 
 call func_message("Calculating panel geometry...")
-call grid( collcalc, panel_num, node_num, panel_type,                         &
-         & node1, node2, node3, node4, farfield, error, colldist,            &
-         & x_node, y_node, z_node )
+call grid(grid_err)
 if (grid_err .ne. 0) then
     close(2)
     stop 1
@@ -74,7 +73,7 @@ if (rhs_err .ne. 0) then
 endif
 deallocate(b)
 
-allocate(ipiv(panel_num), potential(panel_num, case_num), stat=alloc_stat)
+allocate(ipiv(panel_num), potential(panel_num, numVars), stat=alloc_stat)
 if (alloc_stat .ne. 0) then
     call func_message("ERROR: Cannot allocate linear-solver arrays")
     close(2)
@@ -86,7 +85,7 @@ endif
 call freeresource()
 
 call func_message("Solving the six potential systems...")
-call sgesv( panel_num, case_num, a, panel_num, ipiv, rhs, panel_num,          &
+call sgesv( panel_num, numVars, a, panel_num, ipiv, rhs, panel_num,          &
           & info_solver )
 if (info_solver .lt. 0) then
     call func_message("ERROR: Illegal argument passed to SGESV")
@@ -119,7 +118,7 @@ contains
 subroutine write_potential(output_name, phi, panel_count, x, y, z)
     character(len=*), intent(in)                 :: output_name
     integer,          intent(in)                 :: panel_count
-    real,             intent(in)                 :: phi(panel_count, case_num)
+    real,             intent(in)                 :: phi(panel_count, numVars)
     real,             intent(in)                 :: x(panel_count)
     real,             intent(in)                 :: y(panel_count)
     real,             intent(in)                 :: z(panel_count)
@@ -136,23 +135,23 @@ end subroutine write_potential
 
 subroutine write_added_mass(output_name, matrix)
     character(len=*), intent(in) :: output_name
-    real,             intent(in) :: matrix(case_num, case_num)
+    real,             intent(in) :: matrix(numVars, numVars)
     integer                      :: i
     integer                      :: output_unit
 
     open(newunit=output_unit, file=output_name, status="replace")
     write(output_unit,'(A)') "# Rows/columns: Tx Ty Tz Rx Ry Rz"
-    do i = 1, case_num
+    do i = 1, numVars
         write(output_unit,'(6(1X,ES24.15E3))') matrix(i,:)
     enddo
     close(output_unit)
 end subroutine write_added_mass
 
 subroutine print_matrix(matrix)
-    real, intent(in) :: matrix(case_num, case_num)
+    real, intent(in) :: matrix(numVars, numVars)
     integer          :: i
 
-    do i = 1, case_num
+    do i = 1, numVars
         write(*,'(6(1X,ES13.5E3))') matrix(i,:)
     enddo
 end subroutine print_matrix
