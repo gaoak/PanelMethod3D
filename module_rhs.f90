@@ -8,6 +8,20 @@ implicit none
 integer                           :: rhs_err
 real, allocatable, dimension(:,:) :: rhs
 
+interface
+    subroutine sgemm(trans_a, trans_b, rows_a, columns_b, columns_a, alpha,  &
+                    & matrix_a, leading_a, matrix_b, leading_b, beta,       &
+                    & matrix_c, leading_c)
+        character(len=1), intent(in) :: trans_a, trans_b
+        integer, intent(in)          :: rows_a, columns_b, columns_a
+        integer, intent(in)          :: leading_a, leading_b, leading_c
+        real, intent(in)             :: alpha, beta
+        real, intent(in)             :: matrix_a(leading_a,*)
+        real, intent(in)             :: matrix_b(leading_b,*)
+        real, intent(inout)          :: matrix_c(leading_c,*)
+    end subroutine sgemm
+end interface
+
 contains
 
 subroutine rhs_calc(b, panel_num, n1, n2, n3, cx, cy, cz)
@@ -43,7 +57,8 @@ subroutine rhs_calc(b, panel_num, n1, n2, n3, cx, cy, cz)
         sigma(i,6) = -(cx(i)*n2(i) - cy(i)*n1(i))
     enddo
 
-    rhs = matmul(b, sigma)
+    call sgemm('N', 'N', panel_num, 6, panel_num, 1.0, b, panel_num,        &
+             & sigma, panel_num, 0.0, rhs, panel_num)
     deallocate(sigma)
 
 end subroutine rhs_calc

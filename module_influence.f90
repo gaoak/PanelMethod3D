@@ -80,8 +80,8 @@ subroutine influence( panel_num, panel_type,                              &
     endif
 
 !$OMP PARALLEL DO DEFAULT(SHARED) PRIVATE(i,j) SCHEDULE(STATIC,chunksize)
-    do i = 1, panel_num
-        do j = 1, panel_num
+    do j = 1, panel_num
+        do i = 1, panel_num
             if (panel_type(j) .eq. 1) then
                 call influence_src_dub_panel_quad( a(i,j), b(i,j),           &
                     & FF(j), S(j), error, colx(i), coly(i), colz(i),         &
