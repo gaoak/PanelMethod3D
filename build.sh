@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-case "${PRECISION:-single}" in
+case "${PRECISION:-double}" in
     single)
         REAL_SIZE=32
         ;;
@@ -25,7 +25,7 @@ case "${1:-build}" in
         ;;
     *)
         clean
-        echo "Compiling six-DOF potential and added-mass solver (${PRECISION:-single} precision)..."
+        echo "Compiling six-DOF potential and added-mass solver (${PRECISION:-double} precision)..."
         ifx -qopenmp -real-size "${REAL_SIZE}" -c module_utils.f90 module_mkl.f90
         ifx -qopenmp -real-size "${REAL_SIZE}" -c module_mesh.f90
         ifx -qopenmp -real-size "${REAL_SIZE}" -c                         \

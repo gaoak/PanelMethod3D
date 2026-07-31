@@ -23,6 +23,9 @@ integer, allocatable, dimension(:)  :: ipiv
 real,    allocatable, dimension(:,:)  :: potential
 character(len=100)                       :: file_name
 
+write(*,'(A,I0,A,I0,A)') "Floating-point precision: ", storage_size(0.0),  &
+                        & "-bit (", precision(0.0), " decimal digits)"
+
 call get_command_argument(1, file_name)
 if (len_trim(file_name) .eq. 0) then
     write(*,'(A)') "Usage: ApameRun <mesh-name-without-.msh>"
