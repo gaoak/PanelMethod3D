@@ -2,7 +2,11 @@
 
 module module_mesh
 
+use iso_fortran_env, only: int32, int64, real32, real64
+use omp_lib, only: omp_get_max_threads, omp_get_thread_num
 use module_utils
+use module_influence, only: influence_src_dub_panel_quad,                   &
+                          & influence_src_dub_panel_tri
 implicit none
 
 integer :: node_num
@@ -260,6 +264,353 @@ subroutine write_potential(output_name, phi)
 
 end subroutine write_potential
 
+subroutine write_field_potential(output_name, phi,                         &
+                                & xmin, dx, xmax,                           &
+                                & ymin, dy, ymax,                           &
+                                & zmin, dz, zmax, field_err)
+
+    character(len=*), intent(in) :: output_name
+    real,             intent(in) :: phi(panel_num,6)
+    real,             intent(in) :: xmin, dx, xmax
+    real,             intent(in) :: ymin, dy, ymax
+    real,             intent(in) :: zmin, dz, zmax
+    integer,          intent(out) :: field_err
+
+    integer        :: alloc_stat
+    integer        :: axis_err
+    integer        :: i_index
+    integer        :: j_index
+    integer        :: k_index
+    integer        :: panel_index
+    integer        :: thread_count
+    integer        :: thread_index
+    integer        :: x_count
+    integer        :: y_count
+    integer        :: z_count
+    integer(int64) :: plane_count
+    integer(int64) :: point_count
+    integer(int64) :: point_index
+    integer(int64) :: remainder
+    real           :: doublet_influence
+    real           :: field_x
+    real           :: field_y
+    real           :: field_z
+    real           :: source_influence
+    real, allocatable :: field_phi(:,:)
+    real, allocatable :: panel_sigma(:,:)
+    real, allocatable :: partial_phi(:,:)
+
+    field_err = 0
+
+    call grid_axis_size(xmin, dx, xmax, x_count, axis_err)
+    if (axis_err .ne. 0) then
+        call func_message("ERROR: Invalid x grid [xmin,dx,xmax]")
+        field_err = 1
+        return
+    endif
+    call grid_axis_size(ymin, dy, ymax, y_count, axis_err)
+    if (axis_err .ne. 0) then
+        call func_message("ERROR: Invalid y grid [ymin,dy,ymax]")
+        field_err = 1
+        return
+    endif
+    call grid_axis_size(zmin, dz, zmax, z_count, axis_err)
+    if (axis_err .ne. 0) then
+        call func_message("ERROR: Invalid z grid [zmin,dz,zmax]")
+        field_err = 1
+        return
+    endif
+
+    plane_count = int(x_count,int64)*int(y_count,int64)
+    point_count = plane_count*int(z_count,int64)
+    thread_count = omp_get_max_threads()
+
+    allocate(field_phi(point_count,6), panel_sigma(panel_num,6),             &
+           & partial_phi(16,thread_count),                                   &
+           & stat=alloc_stat)
+    if (alloc_stat .ne. 0) then
+        call func_message("ERROR: Cannot allocate field-potential arrays")
+        field_err = 1
+        return
+    endif
+    partial_phi = 0.0
+
+    do panel_index = 1, panel_num
+        panel_sigma(panel_index,1) = -n1(panel_index)
+        panel_sigma(panel_index,2) = -n2(panel_index)
+        panel_sigma(panel_index,3) = -n3(panel_index)
+        panel_sigma(panel_index,4) =                                       &
+            & -(cy(panel_index)*n3(panel_index) -                           &
+              & cz(panel_index)*n2(panel_index))
+        panel_sigma(panel_index,5) =                                       &
+            & -(cz(panel_index)*n1(panel_index) -                           &
+              & cx(panel_index)*n3(panel_index))
+        panel_sigma(panel_index,6) =                                       &
+            & -(cx(panel_index)*n2(panel_index) -                           &
+              & cy(panel_index)*n1(panel_index))
+    enddo
+
+!$OMP PARALLEL DEFAULT(SHARED)                                               &
+!$OMP& PRIVATE(point_index,remainder,i_index,j_index,k_index,               &
+!$OMP&         field_x,field_y,field_z,panel_index,                         &
+!$OMP&         doublet_influence,source_influence,thread_index)
+    thread_index = omp_get_thread_num() + 1
+
+    do point_index = 1_int64, point_count
+        k_index = int((point_index-1_int64)/plane_count) + 1
+        remainder = mod(point_index-1_int64, plane_count)
+        j_index = int(remainder/int(x_count,int64)) + 1
+        i_index = int(mod(remainder,int(x_count,int64))) + 1
+
+        field_x = xmin + real(i_index-1)*dx
+        field_y = ymin + real(j_index-1)*dy
+        field_z = zmin + real(k_index-1)*dz
+        partial_phi(:,thread_index) = 0.0
+
+!$OMP DO SCHEDULE(STATIC)
+        do panel_index = 1, panel_num
+            if (panel_type(panel_index) .eq. 1) then
+                call influence_src_dub_panel_quad(                          &
+                    & doublet_influence, source_influence,                  &
+                    & FF(panel_index), S(panel_index), error,               &
+                    & field_x, field_y, field_z,                            &
+                    & cx(panel_index), cy(panel_index), cz(panel_index),    &
+                    & l1(panel_index), l2(panel_index), l3(panel_index),    &
+                    & p1(panel_index), p2(panel_index), p3(panel_index),    &
+                    & n1(panel_index), n2(panel_index), n3(panel_index),    &
+                    & x1(panel_index), x2(panel_index),                     &
+                    & x3(panel_index), x4(panel_index),                     &
+                    & y1(panel_index), y2(panel_index),                     &
+                    & y3(panel_index), y4(panel_index),                     &
+                    & d1(panel_index), d2(panel_index),                     &
+                    & d3(panel_index), d4(panel_index) )
+            else
+                call influence_src_dub_panel_tri(                           &
+                    & doublet_influence, source_influence,                  &
+                    & FF(panel_index), S(panel_index), error,               &
+                    & field_x, field_y, field_z,                            &
+                    & cx(panel_index), cy(panel_index), cz(panel_index),    &
+                    & l1(panel_index), l2(panel_index), l3(panel_index),    &
+                    & p1(panel_index), p2(panel_index), p3(panel_index),    &
+                    & n1(panel_index), n2(panel_index), n3(panel_index),    &
+                    & x1(panel_index), x2(panel_index), x3(panel_index),    &
+                    & y1(panel_index), y2(panel_index), y3(panel_index),    &
+                    & d1(panel_index), d2(panel_index), d3(panel_index) )
+            endif
+
+            partial_phi(1:6,thread_index) =                                 &
+                & partial_phi(1:6,thread_index)                             &
+                & + doublet_influence*phi(panel_index,:)                    &
+                & + source_influence*panel_sigma(panel_index,:)
+        enddo
+!$OMP END DO
+
+!$OMP SINGLE
+        field_phi(point_index,:) = sum(partial_phi(1:6,:),dim=2)
+!$OMP END SINGLE
+    enddo
+!$OMP END PARALLEL
+
+    call write_structured_tecplot_binary(                                   &
+        & output_name, field_phi, x_count, y_count, z_count,               &
+        & xmin, dx, ymin, dy, zmin, dz, field_err)
+
+    deallocate(field_phi, panel_sigma, partial_phi)
+
+end subroutine write_field_potential
+
+subroutine grid_axis_size(axis_min, axis_step, axis_max, point_count,       &
+                         & axis_err)
+
+    real,    intent(in)  :: axis_min
+    real,    intent(in)  :: axis_step
+    real,    intent(in)  :: axis_max
+    integer, intent(out) :: point_count
+    integer, intent(out) :: axis_err
+
+    real :: endpoint
+    real :: interval_count
+    real :: tolerance
+
+    axis_err = 0
+    point_count = 0
+
+    if (axis_step .le. 0.0 .or. axis_max .lt. axis_min) then
+        axis_err = 1
+        return
+    endif
+
+    interval_count = (axis_max-axis_min)/axis_step
+    if (interval_count .gt. real(huge(point_count)-1)) then
+        axis_err = 1
+        return
+    endif
+
+    point_count = nint(interval_count) + 1
+    endpoint = axis_min + real(point_count-1)*axis_step
+    tolerance = 100.0*epsilon(1.0)*max(1.0,abs(axis_min),abs(axis_max))
+    if (abs(endpoint-axis_max) .gt. tolerance) axis_err = 1
+
+end subroutine grid_axis_size
+
+subroutine write_structured_tecplot_binary(                                &
+                                          & output_name, field_phi,         &
+                                          & x_count, y_count, z_count,      &
+                                          & xmin, dx, ymin, dy, zmin, dz,   &
+                                          & field_err)
+
+    character(len=*), intent(in)    :: output_name
+    real,             intent(in)    :: field_phi(:,:)
+    integer,          intent(in)    :: x_count
+    integer,          intent(in)    :: y_count
+    integer,          intent(in)    :: z_count
+    real,             intent(in)    :: xmin, dx
+    real,             intent(in)    :: ymin, dy
+    real,             intent(in)    :: zmin, dz
+    integer,          intent(inout) :: field_err
+
+    character(len=16), parameter :: variable_name(9) =                     &
+        & (/ "X               ", "Y               ", "Z               ",   &
+           & "Phi_Tx          ", "Phi_Ty          ", "Phi_Tz          ",   &
+           & "Phi_Rx          ", "Phi_Ry          ", "Phi_Rz          " /)
+
+    integer        :: dof_index
+    integer        :: i_index
+    integer        :: io_status
+    integer        :: j_index
+    integer        :: k_index
+    integer        :: output_unit
+    integer        :: variable_index
+    integer(int32) :: data_type(9)
+    integer(int32) :: dimensions(3)
+    integer(int32) :: minus_one
+    integer(int32) :: zero
+    integer(int64) :: plane_count
+    integer(int64) :: point_count
+    integer(int64) :: point_index
+    integer(int64) :: remainder
+    real, allocatable :: output_values(:)
+
+    point_count = int(x_count,int64)*int(y_count,int64)*int(z_count,int64)
+    plane_count = int(x_count,int64)*int(y_count,int64)
+    allocate(output_values(point_count), stat=io_status)
+    if (io_status .ne. 0) then
+        call func_message("ERROR: Cannot allocate Tecplot output buffer")
+        field_err = 1
+        return
+    endif
+
+    open(newunit=output_unit, file=output_name, status="replace",            &
+       & access="stream", form="unformatted", convert="little_endian",      &
+       & iostat=io_status)
+    if (io_status .ne. 0) then
+        call func_message("ERROR: Cannot open "//trim(output_name))
+        field_err = 1
+        deallocate(output_values)
+        return
+    endif
+
+    zero = 0_int32
+    minus_one = -1_int32
+    dimensions = (/ int(x_count,int32), int(y_count,int32),                 &
+                  & int(z_count,int32) /)
+    if (storage_size(0.0) .eq. 64) then
+        data_type = 2_int32
+    else
+        data_type = 1_int32
+    endif
+
+    write(output_unit) "#!TDV112"
+    write(output_unit) 1_int32
+    write(output_unit) zero
+    call write_tecplot_binary_string(output_unit, "")
+    write(output_unit) int(size(variable_name),int32)
+    do variable_index = 1, size(variable_name)
+        call write_tecplot_binary_string(                                   &
+                                        & output_unit,                      &
+                                        & trim(variable_name(variable_index)))
+    enddo
+
+    write(output_unit) real(299.0,real32)
+    call write_tecplot_binary_string(output_unit, "ZONE 0")
+    write(output_unit) minus_one
+    write(output_unit) minus_one
+    write(output_unit) real(0.0,real64)
+    write(output_unit) minus_one
+    write(output_unit) zero
+    write(output_unit) zero
+    write(output_unit) zero
+    write(output_unit) zero
+    write(output_unit) dimensions
+    write(output_unit) zero
+
+    write(output_unit) real(357.0,real32)
+    write(output_unit) real(299.0,real32)
+    write(output_unit) data_type
+    write(output_unit) zero
+    write(output_unit) zero
+    write(output_unit) minus_one
+
+    write(output_unit) real(xmin,real64),                                   &
+                     & real(xmin+real(x_count-1)*dx,real64)
+    write(output_unit) real(ymin,real64),                                   &
+                     & real(ymin+real(y_count-1)*dy,real64)
+    write(output_unit) real(zmin,real64),                                   &
+                     & real(zmin+real(z_count-1)*dz,real64)
+    do dof_index = 1, 6
+        write(output_unit) real(minval(field_phi(:,dof_index)),real64),      &
+                         & real(maxval(field_phi(:,dof_index)),real64)
+    enddo
+
+    do variable_index = 1, 3
+        do point_index = 1_int64, point_count
+            k_index = int((point_index-1_int64)/plane_count) + 1
+            remainder = mod(point_index-1_int64, plane_count)
+            j_index = int(remainder/int(x_count,int64)) + 1
+            i_index = int(mod(remainder,int(x_count,int64))) + 1
+
+            select case (variable_index)
+            case (1)
+                output_values(point_index) = xmin + real(i_index-1)*dx
+            case (2)
+                output_values(point_index) = ymin + real(j_index-1)*dy
+            case (3)
+                output_values(point_index) = zmin + real(k_index-1)*dz
+            end select
+        enddo
+        write(output_unit) output_values
+    enddo
+
+    do dof_index = 1, 6
+        write(output_unit) field_phi(:,dof_index)
+    enddo
+
+    close(output_unit, iostat=io_status)
+    if (io_status .ne. 0) then
+        call func_message("ERROR: Cannot finish "//trim(output_name))
+        field_err = 1
+    endif
+    deallocate(output_values)
+
+end subroutine write_structured_tecplot_binary
+
+subroutine write_tecplot_binary_string(output_unit, text)
+
+    integer,          intent(in) :: output_unit
+    character(len=*), intent(in) :: text
+
+    integer        :: character_index
+    integer(int32) :: character_code
+
+    do character_index = 1, len_trim(text)
+        character_code = int(iachar(text(character_index:character_index)), &
+                           & int32)
+        write(output_unit) character_code
+    enddo
+    write(output_unit) 0_int32
+
+end subroutine write_tecplot_binary_string
+
 subroutine grid(grid_err)
 
     integer :: panel_index
@@ -267,6 +618,9 @@ subroutine grid(grid_err)
     integer, intent(out) :: grid_err
 
     grid_err = 0
+
+    call orient_surface_outward(grid_err)
+    if (grid_err .ne. 0) return
 
     allocate( FF(panel_num), S(panel_num),                                  &
             & n1(panel_num), n2(panel_num), n3(panel_num),                  &
@@ -296,6 +650,93 @@ subroutine grid(grid_err)
     enddo
 
 end subroutine grid
+
+subroutine orient_surface_outward(grid_err)
+
+    integer, intent(out) :: grid_err
+
+    integer :: panel_index
+    integer :: temporary_node
+    real    :: mesh_scale
+    real    :: orientation_tolerance
+    real    :: reference_point(3)
+    real    :: signed_volume
+
+    grid_err = 0
+    ! Referencing the tetrahedral volume sum to the bounding-box center
+    ! reduces cancellation when the body is far from the coordinate origin.
+    reference_point = 0.5*(/ minval(x_node)+maxval(x_node),                  &
+                           & minval(y_node)+maxval(y_node),                  &
+                           & minval(z_node)+maxval(z_node) /)
+    mesh_scale = max(maxval(x_node)-minval(x_node),                         &
+                   & maxval(y_node)-minval(y_node),                         &
+                   & maxval(z_node)-minval(z_node))
+    orientation_tolerance = 100.0*epsilon(1.0)*mesh_scale**3
+
+    signed_volume = 0.0
+    do panel_index = 1, panel_num
+        signed_volume = signed_volume + triangle_signed_volume(             &
+            & node1(panel_index), node2(panel_index), node3(panel_index),   &
+            & reference_point)
+        if (panel_type(panel_index) .eq. 1) then
+            signed_volume = signed_volume + triangle_signed_volume(         &
+                & node1(panel_index), node3(panel_index),                   &
+                & node4(panel_index), reference_point)
+        endif
+    enddo
+
+    if (abs(signed_volume) .le. orientation_tolerance) then
+        call func_message(                                                  &
+            & "ERROR: Surface orientation cannot be determined; " //       &
+            & "the body mesh must be closed")
+        grid_err = 1
+        return
+    endif
+
+    if (signed_volume .lt. 0.0) then
+        ! Reverse the cyclic connectivity, rather than normals alone, so the
+        ! local panel coordinates and influence integrals remain consistent.
+        call func_message(                                                  &
+            & "Inward surface orientation detected; " //                   &
+            & "reversing panels in memory...")
+        do panel_index = 1, panel_num
+            if (panel_type(panel_index) .eq. 1) then
+                temporary_node = node2(panel_index)
+                node2(panel_index) = node4(panel_index)
+                node4(panel_index) = temporary_node
+            else
+                temporary_node = node2(panel_index)
+                node2(panel_index) = node3(panel_index)
+                node3(panel_index) = temporary_node
+            endif
+        enddo
+    endif
+
+end subroutine orient_surface_outward
+
+real function triangle_signed_volume(first_node, second_node, third_node,   &
+                                    & reference_point)
+
+    integer, intent(in) :: first_node
+    integer, intent(in) :: second_node
+    integer, intent(in) :: third_node
+    real,    intent(in) :: reference_point(3)
+
+    real :: first_vertex(3)
+    real :: second_vertex(3)
+    real :: third_vertex(3)
+    real :: cross_product(3)
+
+    first_vertex = (/ x_node(first_node), y_node(first_node),               &
+                    & z_node(first_node) /) - reference_point
+    second_vertex = (/ x_node(second_node), y_node(second_node),            &
+                     & z_node(second_node) /) - reference_point
+    third_vertex = (/ x_node(third_node), y_node(third_node),               &
+                    & z_node(third_node) /) - reference_point
+    call func_vect_xprod(cross_product, second_vertex, third_vertex)
+    triangle_signed_volume = dot_product(first_vertex,cross_product)/6.0
+
+end function triangle_signed_volume
 
 subroutine grid_panel_quad(panel_index, grid_err)
 

@@ -27,9 +27,10 @@ case "${1:-build}" in
         clean
         echo "Compiling six-DOF potential and added-mass solver (${PRECISION:-double} precision)..."
         ifx -qopenmp -real-size "${REAL_SIZE}" -c module_utils.f90 module_mkl.f90
+        ifx -qopenmp -real-size "${REAL_SIZE}" -c module_influence.f90
         ifx -qopenmp -real-size "${REAL_SIZE}" -c module_mesh.f90
         ifx -qopenmp -real-size "${REAL_SIZE}" -c                         \
-            module_influence.f90 module_rhs.f90 module_addedmass.f90
+            module_rhs.f90 module_addedmass.f90
         ifx -qopenmp -real-size "${REAL_SIZE}" -c apame.f90
         ifx -qopenmp -real-size "${REAL_SIZE}" -qmkl=parallel *.o         \
             -Wl,--disable-new-dtags                                      \
