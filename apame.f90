@@ -11,6 +11,7 @@ use module_mesh
 use module_influence
 use module_rhs
 use module_added_mass
+use module_mkl, only: gesv
 implicit none
 
 integer, parameter                        :: numVars = 6
@@ -21,17 +22,6 @@ integer                                           :: grid_err
 integer, allocatable, dimension(:)  :: ipiv
 real,    allocatable, dimension(:,:)  :: potential
 character(len=100)                       :: file_name
-
-interface
-    subroutine sgesv(n, nrhs, matrix, leading_a, pivots, solutions,          &
-                    & leading_b, info)
-        integer, intent(in)    :: n, nrhs, leading_a, leading_b
-        integer, intent(out)   :: pivots(n)
-        integer, intent(out)   :: info
-        real,    intent(inout) :: matrix(leading_a,n)
-        real,    intent(inout) :: solutions(leading_b,nrhs)
-    end subroutine sgesv
-end interface
 
 call get_command_argument(1, file_name)
 if (len_trim(file_name) .eq. 0) then
@@ -85,10 +75,10 @@ endif
 call freeresource()
 
 call func_message("Solving the six potential systems...")
-call sgesv( panel_num, numVars, a, panel_num, ipiv, rhs, panel_num,          &
-          & info_solver )
+call gesv( panel_num, numVars, a, panel_num, ipiv, rhs, panel_num,          &
+         & info_solver )
 if (info_solver .lt. 0) then
-    call func_message("ERROR: Illegal argument passed to SGESV")
+    call func_message("ERROR: Illegal argument passed to GESV")
     close(2)
     stop 1
 elseif (info_solver .gt. 0) then
