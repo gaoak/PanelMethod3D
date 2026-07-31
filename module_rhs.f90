@@ -10,10 +10,9 @@ real, allocatable, dimension(:,:) :: rhs
 
 contains
 
-subroutine rhs_calc(b, panel_num, interactive, n1, n2, n3, cx, cy, cz)
+subroutine rhs_calc(b, panel_num, n1, n2, n3, cx, cy, cz)
 
     integer, intent(in) :: panel_num
-    integer, intent(in) :: interactive
     real,    intent(in) :: b(panel_num, panel_num)
     real,    intent(in) :: n1(panel_num), n2(panel_num), n3(panel_num)
     real,    intent(in) :: cx(panel_num), cy(panel_num), cz(panel_num)
@@ -26,7 +25,7 @@ subroutine rhs_calc(b, panel_num, interactive, n1, n2, n3, cx, cy, cz)
 
     allocate(sigma(panel_num,6), rhs(panel_num,6), stat=alloc_stat)
     if (alloc_stat .ne. 0) then
-        call func_message(interactive, "ERROR: Cannot allocate RHS arrays")
+        call func_message("ERROR: Cannot allocate RHS arrays")
         rhs_err = 1
         return
     endif

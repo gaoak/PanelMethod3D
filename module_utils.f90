@@ -4,14 +4,11 @@ implicit none
 
 contains
 
-subroutine func_message(interactive, string)
-    integer,          intent(in) :: interactive
+subroutine func_message(string)
     character(len=*), intent(in) :: string
 
-    if (interactive .eq. 1) then
-        write(6,'(1X,A)') string
-        flush(6)
-    endif
+    write(6,'(1X,A)') string
+    flush(6)
     write(2,'(1X,A)') string
     flush(2)
 end subroutine func_message

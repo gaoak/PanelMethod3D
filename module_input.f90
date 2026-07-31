@@ -19,9 +19,8 @@ real,    allocatable, dimension(:) :: x_node, y_node, z_node
 
 contains
 
-subroutine inputmsh(interactive, file_name)
+subroutine inputmsh(file_name)
 
-    integer,          intent(in) :: interactive
     character(len=*), intent(in) :: file_name
 
     integer            :: i
@@ -48,7 +47,7 @@ subroutine inputmsh(interactive, file_name)
 
     open(unit=101, file=trim(file_name)//".msh", status="old", iostat=io_status)
     if (io_status .ne. 0) then
-        call func_message(interactive, "ERROR: Cannot open "//trim(file_name)//".msh")
+        call func_message("ERROR: Cannot open "//trim(file_name)//".msh")
         input_err = 1
         return
     endif
@@ -57,7 +56,7 @@ subroutine inputmsh(interactive, file_name)
         read(101,'(A)',iostat=io_status) line
         if (io_status .lt. 0) exit
         if (io_status .gt. 0) then
-            call func_message(interactive, "ERROR: Cannot read mesh file")
+            call func_message("ERROR: Cannot read mesh file")
             input_err = 1
             close(101)
             return
@@ -67,7 +66,7 @@ subroutine inputmsh(interactive, file_name)
         case ("$Nodes")
             read(101,*,iostat=io_status) node_num
             if (io_status .ne. 0 .or. node_num .le. 0) then
-                call func_message(interactive, "ERROR: Invalid $Nodes section")
+                call func_message("ERROR: Invalid $Nodes section")
                 input_err = 1
                 close(101)
                 return
@@ -76,7 +75,7 @@ subroutine inputmsh(interactive, file_name)
             allocate(x_node(node_num), y_node(node_num), z_node(node_num),   &
                    & stat=io_status)
             if (io_status .ne. 0) then
-                call func_message(interactive, "ERROR: Cannot allocate mesh nodes")
+                call func_message("ERROR: Cannot allocate mesh nodes")
                 input_err = 1
                 close(101)
                 return
@@ -86,7 +85,7 @@ subroutine inputmsh(interactive, file_name)
                 read(101,*,iostat=io_status) node_id,                        &
                                               x_node(i), y_node(i), z_node(i)
                 if (io_status .ne. 0 .or. node_id .ne. i) then
-                    call func_message(interactive,                           &
+                    call func_message(                                      &
                                      & "ERROR: Node IDs must be contiguous and ordered from 1")
                     input_err = 1
                     close(101)
@@ -98,7 +97,7 @@ subroutine inputmsh(interactive, file_name)
         case ("$Elements")
             read(101,*,iostat=io_status) element_total
             if (io_status .ne. 0 .or. element_total .le. 0) then
-                call func_message(interactive, "ERROR: Invalid $Elements section")
+                call func_message("ERROR: Invalid $Elements section")
                 input_err = 1
                 close(101)
                 return
@@ -108,7 +107,7 @@ subroutine inputmsh(interactive, file_name)
                    & node2(element_total), node3(element_total),             &
                    & node4(element_total), stat=io_status)
             if (io_status .ne. 0) then
-                call func_message(interactive, "ERROR: Cannot allocate surface panels")
+                call func_message("ERROR: Cannot allocate surface panels")
                 input_err = 1
                 close(101)
                 return
@@ -124,7 +123,7 @@ subroutine inputmsh(interactive, file_name)
             do i = 1, element_total
                 read(101,'(A)',iostat=io_status) line
                 if (io_status .ne. 0) then
-                    call func_message(interactive, "ERROR: Incomplete $Elements section")
+                    call func_message("ERROR: Incomplete $Elements section")
                     input_err = 1
                     close(101)
                     return
@@ -132,7 +131,7 @@ subroutine inputmsh(interactive, file_name)
 
                 read(line,*,iostat=io_status) element_id, element_type, num_tags
                 if (io_status .ne. 0 .or. num_tags .lt. 0) then
-                    call func_message(interactive, "ERROR: Invalid element record")
+                    call func_message("ERROR: Invalid element record")
                     input_err = 1
                     close(101)
                     return
@@ -158,7 +157,7 @@ subroutine inputmsh(interactive, file_name)
                 end select
 
                 if (io_status .ne. 0) then
-                    call func_message(interactive, "ERROR: Invalid surface element")
+                    call func_message("ERROR: Invalid surface element")
                     input_err = 1
                     close(101)
                     return
@@ -172,7 +171,7 @@ subroutine inputmsh(interactive, file_name)
     close(101)
 
     if (.not. nodes_found .or. .not. elements_found .or. panel_num .le. 0) then
-        call func_message(interactive, "ERROR: Mesh contains no surface panel mesh")
+        call func_message("ERROR: Mesh contains no surface panel mesh")
         input_err = 1
         return
     endif
@@ -180,12 +179,12 @@ subroutine inputmsh(interactive, file_name)
     do i = 1, panel_num
         if (min(node1(i), node2(i), node3(i)) .le. 0 .or.                  &
             max(node1(i), node2(i), node3(i), node4(i)) .gt. node_num) then
-            call func_message(interactive, "ERROR: Surface panel references an invalid node")
+            call func_message("ERROR: Surface panel references an invalid node")
             input_err = 1
             return
         endif
         if (panel_type(i) .eq. 1 .and. node4(i) .le. 0) then
-            call func_message(interactive, "ERROR: Quadrilateral has an invalid fourth node")
+            call func_message("ERROR: Quadrilateral has an invalid fourth node")
             input_err = 1
             return
         endif

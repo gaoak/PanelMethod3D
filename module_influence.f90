@@ -38,7 +38,7 @@ real, allocatable, dimension(:,:) :: a,b
 ! ==============================================================================
 
 contains
-subroutine influence( panel_num, interactive, panel_type,                 &
+subroutine influence( panel_num, panel_type,                              &
                         & FF, S, error, colx, coly, colz, cx, cy, cz,         &
                         & l1, l2, l3, p1, p2, p3, n1, n2, n3,                &
                         & x1, x2, x3, x4, y1, y2, y3, y4,                    &
@@ -46,7 +46,7 @@ subroutine influence( panel_num, interactive, panel_type,                 &
 
     implicit none
 
-    integer,                       intent(in) :: panel_num, interactive
+    integer,                       intent(in) :: panel_num
     integer, dimension(panel_num), intent(in) :: panel_type
     real,                          intent(in) :: error
     real,    dimension(panel_num), intent(in) :: FF, S
@@ -66,14 +66,14 @@ subroutine influence( panel_num, interactive, panel_type,                 &
 
     allocate(a(panel_num,panel_num), stat=alloc_stat)
     if (alloc_stat .ne. 0) then
-        call func_message(interactive, "ERROR: Cannot allocate doublet influence matrix")
+        call func_message("ERROR: Cannot allocate doublet influence matrix")
         influence_err = 1
         return
     endif
 
     allocate(b(panel_num,panel_num), stat=alloc_stat)
     if (alloc_stat .ne. 0) then
-        call func_message(interactive, "ERROR: Cannot allocate source influence matrix")
+        call func_message("ERROR: Cannot allocate source influence matrix")
         influence_err = 1
         deallocate(a)
         return

@@ -15,7 +15,6 @@ use module_added_mass
 implicit none
 
 integer, parameter                         :: case_num = 6
-integer                                    :: interactive
 integer                                    :: info_solver
 integer                                    :: alloc_stat
 integer, allocatable, dimension(:)         :: ipiv
@@ -33,7 +32,6 @@ interface
     end subroutine sgesv
 end interface
 
-interactive = 1
 call get_command_argument(1, file_name)
 if (len_trim(file_name) .eq. 0) then
     write(*,'(A)') "Usage: ApameRun <mesh-name-without-.msh>"
@@ -42,15 +40,15 @@ endif
 
 open(unit=2, file=trim(file_name)//".log", status="replace")
 
-call func_message(interactive, "Reading Gmsh surface mesh...")
-call inputmsh(interactive, file_name)
+call func_message("Reading Gmsh surface mesh...")
+call inputmsh(file_name)
 if (input_err .ne. 0) then
     close(2)
     stop 1
 endif
 
-call func_message(interactive, "Calculating panel geometry...")
-call grid( interactive, collcalc, panel_num, node_num, panel_type,            &
+call func_message("Calculating panel geometry...")
+call grid( collcalc, panel_num, node_num, panel_type,                         &
          & node1, node2, node3, node4, farfield, error, colldist,            &
          & x_node, y_node, z_node )
 if (grid_err .ne. 0) then
@@ -58,8 +56,8 @@ if (grid_err .ne. 0) then
     stop 1
 endif
 
-call func_message(interactive, "Calculating source and doublet influences...")
-call influence( panel_num, interactive, panel_type, FF, S, error,            &
+call func_message("Calculating source and doublet influences...")
+call influence( panel_num, panel_type, FF, S, error,                         &
               & colx, coly, colz, cx, cy, cz,                               &
               & l1, l2, l3, p1, p2, p3, n1, n2, n3,                         &
               & x1, x2, x3, x4, y1, y2, y3, y4, d1, d2, d3, d4 )
@@ -68,8 +66,8 @@ if (influence_err .ne. 0) then
     stop 1
 endif
 
-call func_message(interactive, "Building six rigid-body boundary conditions...")
-call rhs_calc(b, panel_num, interactive, n1, n2, n3, cx, cy, cz)
+call func_message("Building six rigid-body boundary conditions...")
+call rhs_calc(b, panel_num, n1, n2, n3, cx, cy, cz)
 if (rhs_err .ne. 0) then
     close(2)
     stop 1
@@ -78,7 +76,7 @@ deallocate(b)
 
 allocate(ipiv(panel_num), potential(panel_num, case_num), stat=alloc_stat)
 if (alloc_stat .ne. 0) then
-    call func_message(interactive, "ERROR: Cannot allocate linear-solver arrays")
+    call func_message("ERROR: Cannot allocate linear-solver arrays")
     close(2)
     stop 1
 endif
@@ -87,15 +85,15 @@ endif
 ! been assembled. Releasing it reduces peak memory during the dense solve.
 call freeresource()
 
-call func_message(interactive, "Solving the six potential systems...")
+call func_message("Solving the six potential systems...")
 call sgesv( panel_num, case_num, a, panel_num, ipiv, rhs, panel_num,          &
           & info_solver )
 if (info_solver .lt. 0) then
-    call func_message(interactive, "ERROR: Illegal argument passed to SGESV")
+    call func_message("ERROR: Illegal argument passed to SGESV")
     close(2)
     stop 1
 elseif (info_solver .gt. 0) then
-    call func_message(interactive, "ERROR: Singular influence matrix")
+    call func_message("ERROR: Singular influence matrix")
     close(2)
     stop 1
 endif

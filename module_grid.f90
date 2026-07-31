@@ -60,8 +60,7 @@ contains
 
 ! SUBROUTINE GRID %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-    subroutine grid( interactive                                            ,&
-                   & collcalc                                               ,&
+    subroutine grid( collcalc                                               ,&
                    & panel_num                                              ,&
                    & node_num                                               ,&
                    & panel_type                                             ,&
@@ -76,7 +75,6 @@ contains
     ! INTENTS IN ===================================================================
     integer,                       intent(in) :: panel_num                  ,&
                                                & node_num                   ,&
-                                               & interactive                ,&
                                                & collcalc
     integer, dimension(panel_num), intent(in) :: panel_type                 ,&
                                                & node1,node2,node3,node4
@@ -100,8 +98,7 @@ contains
             & colx(panel_num),coly(panel_num),colz(panel_num)               ,&
             & stat=alloc_stat                                               )
     if (alloc_stat .ne. 0) then
-        call func_message( interactive                                          ,&
-             & "    ERROR: Not enough memory for allocating grid data fields")
+        call func_message("    ERROR: Not enough memory for allocating grid data fields")
         grid_err=1
         return
     endif
@@ -109,8 +106,7 @@ contains
     do i=1,panel_num
         ! in case of quadrilateral panel
         if (panel_type(i) .eq. 1) then
-            call grid_panel_quad( interactive                                       ,&
-                                & collcalc                                          ,&
+            call grid_panel_quad( collcalc                                          ,&
                                 & farfield                                          ,&
                                 & error                                             ,&
                                 & colldist                                          ,&
@@ -130,8 +126,7 @@ contains
                                 & grid_err                                          )
         ! in case of triangular panel
         elseif (panel_type(i) .eq. 2) then
-            call grid_panel_tri( interactive                                ,&
-                               & collcalc                                   ,&
+            call grid_panel_tri( collcalc                                   ,&
                                & farfield                                   ,&
                                & error                                      ,&
                                & colldist                                   ,&
@@ -162,8 +157,7 @@ contains
     
     ! subroutine for calculating grid data of quadrilateral panels
     
-    subroutine grid_panel_quad( interactive                                 ,&
-                              & collcalc                                    ,&
+    subroutine grid_panel_quad( collcalc                                    ,&
                               & farfield                                    ,&
                               & error                                       ,&
                               & colldist                                    ,&
@@ -184,7 +178,7 @@ contains
     implicit none
     
     ! INTENTS IN ===================================================================
-    integer, intent(in)   :: interactive, collcalc
+    integer, intent(in)   :: collcalc
     real,    intent(in)   :: x1,x2,x3,x4                                    ,&
                            & y1,y2,y3,y4                                    ,&
                            & z1,z2,z3,z4                                    ,&
@@ -236,8 +230,7 @@ contains
     ! panel surface is exactly half of that modulus
     S=C_mod/2.
     if (C_mod .lt. error) then
-        call func_message( interactive                                      ,&
-                         & "ERROR: Panel with zero or negative surface detected")
+        call func_message("ERROR: Panel with zero or negative surface detected")
         grid_err=1
         return
     endif
@@ -253,8 +246,7 @@ contains
     lz=((z4+z3)-(z1+z2))/2
     call func_vect_mod(l_mod,(/lx,ly,lz/))
     if (l_mod .lt. error) then
-        call func_message( interactive                                      ,&
-                         & "ERROR: Zero length lengthwise unit vector detected")
+        call func_message("ERROR: Zero length lengthwise unit vector detected")
         grid_err=1
         return
     endif
@@ -301,8 +293,7 @@ contains
         call func_vect_mod(d4,(/(x1-x4),(y1-y4),(z1-z4)/))
         dsum=d1 + d2 + d3 + d4
         if (dsum .lt. error) then
-            call func_message( interactive                                      ,&
-                             & "ERROR: Zero sum of panel sides detected")
+            call func_message("ERROR: Zero sum of panel sides detected")
             grid_err=1
             return
         endif
@@ -349,8 +340,7 @@ contains
     
     ! subroutine for calculating grid data of triangular panels
     
-    subroutine grid_panel_tri( interactive                                  ,&
-                             & collcalc                                     ,&
+    subroutine grid_panel_tri( collcalc                                     ,&
                              & farfield                                     ,&
                              & error                                        ,&
                              & colldist                                     ,&
@@ -372,8 +362,7 @@ contains
     implicit none
     
     ! INTENTS IN ===================================================================
-    integer, intent(in)   :: interactive                                    ,&
-                           & collcalc
+    integer, intent(in)   :: collcalc
     real,    intent(in)   :: x1,x2,x3                                       ,&
                            & y1,y2,y3                                       ,&
                            & z1,z2,z3                                       ,&
@@ -425,8 +414,7 @@ contains
     ! panel surface is exactly half of that modulus
     S=C_mod/2.
     if (C_mod .lt. error) then
-        call func_message( interactive                                      ,&
-                         & "ERROR: Panel with zero surface detected")
+        call func_message("ERROR: Panel with zero surface detected")
         grid_err=1
         return
     endif
@@ -442,8 +430,7 @@ contains
     lz=z3-(z1+z2)/2
     call func_vect_mod(l_mod,(/lx,ly,lz/))
     if (l_mod .lt. error) then
-        call func_message( interactive                                      ,&
-                         & "ERROR: Zero length lengthwise unit vector detected")
+        call func_message("ERROR: Zero length lengthwise unit vector detected")
         grid_err=1
         return
     endif
@@ -486,8 +473,7 @@ contains
         call func_vect_mod(d3,(/(x1-x3),(y1-y3),(z1-z3)/))
         dsum=d1 + d2 + d3
         if (dsum .lt. error) then
-            call func_message( interactive                                      ,&
-                             & "ERROR: Zero sum of panel sides detected")
+            call func_message("ERROR: Zero sum of panel sides detected")
             grid_err=1
             return
         endif
