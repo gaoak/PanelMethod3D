@@ -1,0 +1,19 @@
+# Keep the 3D Tecplot fixture even though the repository root ignores generic
+# *.dat solver output.  wing.dat remains a local-only planar test case.
+!wing1.dat
+
+# Generated CAD and surface meshes
+*.msh
+*.brep
+*.step
+*.stp
+*.FCStd
+*.FCStd[0-9]*
+
+# Tool-generated temporary files and caches
+*.geo_unrolled
+__pycache__/
+*.py[cod]
+.agents/
+.codex/
+.git/

@@ -1,0 +1,2 @@
+# Keep this executable statement on one line: FreeCAD reads it interactively.
+import os; import sys; sys.argv = ["build_wing_freecad.py", os.environ.get("WING_INPUT", "wing1.dat"), "--brep", os.environ.get("WING_BREP", "wing1_thickened.brep"), "--fcstd", os.environ.get("WING_FCSTD", "wing1_thickened.FCStd"), "--thickness", os.environ.get("WING_THICKNESS", "0.02")]; exec(compile(open("build_wing_freecad.py", "rb").read(), "build_wing_freecad.py", "exec"))
