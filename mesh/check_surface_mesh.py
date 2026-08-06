@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Validate topology and the 30,000-panel limit of the MSH2 surface."""
+"""Validate topology, panel count and quadrilateral angles of an MSH2 surface."""
 
+import argparse
 import math
-import sys
+
+from filter_quad_angles import polygon_angles
 
 
-def main(path="wing.msh"):
+def main(path="wing.msh", minimum_quad_angle=45.0, maximum_quad_angle=135.0):
     nodes = {}
     triangles = []
+    quads = []
     physical_tags = set()
     element_types = {}
 
@@ -32,6 +35,7 @@ def main(path="wing.msh"):
                     if element_type == 2:
                         triangles.append(connectivity)
                     elif element_type == 3:
+                        quads.append(connectivity)
                         first, second, third, fourth = connectivity
                         triangles.extend(((first, second, third), (first, third, fourth)))
 
@@ -61,21 +65,51 @@ def main(path="wing.msh"):
     inconsistent = sum(count == 2 and balance != 0 for count, balance in edges.values())
     euler = len(referenced_nodes) - len(edges) + len(triangles)
     panel_count = element_types.get(2, 0) + element_types.get(3, 0)
+    quad_angles = [
+        angle
+        for connectivity in quads
+        for angle in polygon_angles(connectivity, nodes)
+    ]
     print("nodes: %d (%d referenced)" % (len(nodes), len(referenced_nodes)))
     print("element types: %s" % element_types)
     print("surface panels: %d / 30000 maximum" % panel_count)
     print("physical tags: %s" % sorted(physical_tags))
     print("triangle area: min=%.9g max=%.9g" % (minimum_area, maximum_area))
+    if quad_angles:
+        print(
+            "quad angles: min=%.9g max=%.9g, allowed=[%.9g, %.9g] degrees"
+            % (
+                min(quad_angles),
+                max(quad_angles),
+                minimum_quad_angle,
+                maximum_quad_angle,
+            )
+        )
     print("surface edges: %d, nonmanifold/boundary=%d, inconsistent=%d" % (len(edges), nonmanifold, inconsistent))
     print("Euler characteristic: %d" % euler)
     if set(element_types) - {2, 3} or physical_tags != {1}:
         raise SystemExit("ERROR: unexpected element type or physical tag")
     if panel_count > 30000:
         raise SystemExit("ERROR: surface panel count exceeds 30000")
+    angle_tolerance = 1.0e-7
+    if quad_angles and (
+        min(quad_angles) < minimum_quad_angle - angle_tolerance
+        or max(quad_angles) > maximum_quad_angle + angle_tolerance
+    ):
+        raise SystemExit("ERROR: quadrilateral angle is outside the allowed range")
     if minimum_area <= 0.0 or nonmanifold or inconsistent or euler != 2:
         raise SystemExit("ERROR: surface is not a closed, consistently oriented genus-0 mesh")
     print("PASS: closed, consistently oriented genus-0 surface mesh")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "wing.msh")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mesh", nargs="?", default="wing.msh")
+    parser.add_argument("--min-quad-angle", type=float, default=45.0)
+    parser.add_argument("--max-quad-angle", type=float, default=135.0)
+    arguments = parser.parse_args()
+    main(
+        arguments.mesh,
+        arguments.min_quad_angle,
+        arguments.max_quad_angle,
+    )

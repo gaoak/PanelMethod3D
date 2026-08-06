@@ -1,1 +1,1 @@
-OMP_NUM_THREADS=8   MKL_NUM_THREADS=8   OMP_PLACES=cores   OMP_PROC_BIND=close   ./ApameRun data/meshSphere -5 0.5 5 -5 0.5 5 -5 0.5 5
+OMP_NUM_THREADS=8   MKL_NUM_THREADS=8   OMP_PLACES=cores   OMP_PROC_BIND=close   ./ApameRun mesh/BodiesVirtual_0000125000 6 0.015 9 -1.5 0.015 1.5 -1.5 0.015 1.5

@@ -255,13 +255,19 @@ def build_shape(points, elements, thickness, tolerance):
     if face.isNull() or not face.isValid() or len(face.Faces) != 1:
         raise RuntimeError("FreeCAD ruled-surface construction failed")
 
-    # This is the scripted equivalent of FreeCAD's manual face "inflate"
-    # operation: offset once along the local surface normal and close the rim.
-    solid = face.makeOffsetShape(
-        thickness, tolerance, offsetMode=0, join=0, fill=True
+    # Inflate symmetrically: each temporary solid spans from the original
+    # surface to one offset face.  Their union has total local-normal thickness
+    # ``thickness`` while keeping the Tecplot surface on the mid-surface.
+    half_thickness = 0.5 * thickness
+    positive_half = face.makeOffsetShape(
+        half_thickness, tolerance, offsetMode=0, join=0, fill=True
     )
+    negative_half = face.makeOffsetShape(
+        -half_thickness, tolerance, offsetMode=0, join=0, fill=True
+    )
+    solid = positive_half.fuse(negative_half).removeSplitter()
     if solid.isNull() or not solid.isValid() or len(solid.Solids) != 1:
-        raise RuntimeError("local-normal face inflation did not produce one valid solid")
+        raise RuntimeError("symmetric local-normal inflation did not produce one valid solid")
 
     span_lengths = [(second - first).Length for first, second in zip(rail0, rail1)]
     return solid, len(sections), parameters[-1], min(span_lengths), max(span_lengths)
@@ -299,6 +305,7 @@ def main():
     print("cross-sections: %d" % section_count)
     print("centreline polyline length: %.12g" % centreline_length)
     print("span length range: %.12g .. %.12g" % (min_span, max_span))
+    print("symmetric offset per side: %.12g" % (0.5 * args.thickness))
     print("solid: %d faces, %d edges, valid=%s" % (len(shape.Faces), len(shape.Edges), shape.isValid()))
     print(
         "bounds: [%.9g, %.9g] x [%.9g, %.9g] x [%.9g, %.9g]"
