@@ -83,12 +83,13 @@ APAME_TEST_RTOL=1e-7 APAME_TEST_ATOL=1e-9 bash tests/run_tests.sh
 
 ## 基线说明
 
-- 基线结果由当前代码（提交 `ea8e647`）以默认双精度计算得到，生成日期 2026-12-17。
+- 基线结果由重构前的 Fortran 实现（提交 `ea8e647`）以默认双精度计算得到，
+  生成日期 2026-12-17。当前分支的 C++ 重写保持了相同算法，要求复现这些结果。
 - 生成环境没有 `ifx`/MKL，因此使用了 `gfortran` + `-fdefault-real-8` 编译源码，
   `dgesv` 链接到 SciPy 自带的 OpenBLAS，而矩阵乘使用简单正确实现；核心源码未做改动。
-  球算例与朴素 LU 求解的结果一致到约 1e-12 相对误差，预期与 `ifx`/MKL 的差异远小于
-  上述容差。若在目标集群上使用 `ifx` 后发现某项差异超出容差，应先确认差异来源再决定
-  是否更新基线，不要直接覆盖。
+  球算例与朴素 LU 求解的结果一致到约 1e-12 相对误差，预期与 `icpx`/MKL 的差异远小于
+  上述容差。若在目标集群上使用 `icpx`/MKL 后发现某项差异超出容差，应先确认差异来源再
+  决定是否更新基线，不要直接覆盖。
 - 参考文件：`tests/reference/<case>/added_mass.dat`（文本）、
   `potential.dat.gz`、`field_potential0.plt.gz`（gzip 压缩，便于版本管理）。
 

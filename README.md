@@ -1,6 +1,6 @@
 # ApameSolver 使用说明
 
-ApameSolver 是一个采用三维面元法求解刚体势流问题的 Fortran 程序。当前版本专注于以下功能：
+ApameSolver 是一个采用三维面元法求解刚体势流问题的 C++ 程序。当前版本专注于以下功能：
 
 - 计算刚体六个单位自由度对应的边界速度势；
 - 计算六自由度附加质量矩阵；
@@ -36,7 +36,7 @@ Tx  Ty  Tz  Rx  Ry  Rz
 程序使用以下编译环境：
 
 - Intel oneAPI 2024.0.0 或更新版本；
-- Intel Fortran 编译器 `ifx`；
+- Intel C++ 编译器 `icpx`（C++17）；
 - Intel MKL；
 - OpenMP。
 
@@ -45,6 +45,9 @@ Tx  Ty  Tz  Rx  Ry  Rz
 ```bash
 module load oneapi/2024.0.0
 ```
+
+`build.sh` 默认使用 `icpx`。如有需要，可以通过环境变量 `CXX`、`OPENMP_FLAGS`
+和 `MKL_FLAGS` 覆盖编译器与编译选项。
 
 ## 3. 编译
 
@@ -271,20 +274,26 @@ data/meshSphere.log
 ## 8. 源代码结构
 
 ```text
-apame.f90              主程序、参数解析和计算流程
-module_mesh.f90        网格读取、方向修正、面元几何和Tecplot输出
-module_influence.f90   源和偶极影响系数及全局影响矩阵
-module_rhs.f90         六自由度源强和右端项
-module_mkl.f90         单/双精度MKL接口封装
-module_addedmass.f90   附加质量矩阵积分
-module_utils.f90       向量和消息等基础工具
-build.sh               ifx编译脚本
-run.sh                 OpenMP运行示例
+src/main.cpp                 主程序、参数解析和计算流程
+src/mesh.hpp, src/mesh.cpp   网格读取、方向修正和面元几何构建
+src/panel.hpp                面元基类及三角形/四边形面元接口
+src/panel_geometry.cpp       面元几何、面积、法向量和局部坐标系
+src/panel_influence.cpp      源和偶极影响系数
+src/panel_solver.hpp/.cpp    影响矩阵组装、六自由度右端项、线性求解和附加质量
+src/field.hpp/.cpp           空间场速度势计算
+src/tecplot.hpp              边界势和空间场输出接口
+src/tecplot_ascii.cpp        potential.dat 输出
+src/tecplot_binary.cpp       field_potential<N>.plt 的 TDV112 二进制输出
+src/mkl.hpp, src/mkl_mkl.cpp 单/双精度 MKL/LAPACK 接口封装
+src/logger.hpp/.cpp          消息和日志输出
+src/types.hpp                实数精度、向量和公共常量
+build.sh                     icpx/MKL 编译脚本
+run.sh                       OpenMP 运行示例
 ```
 
 ## 9. 常见问题
 
-### 程序提示找不到 `ifx`
+### 程序提示找不到 `icpx`
 
 确认已经在当前终端加载 oneAPI：
 
