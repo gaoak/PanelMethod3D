@@ -1,5 +1,9 @@
 #pragma once
 
+#if __cplusplus < 201703L
+#error "ApameSolver requires C++17 or later"
+#endif
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
