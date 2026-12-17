@@ -130,10 +130,6 @@ cmake --build build -j
 rm -rf build
 ```
 
-仓库保留的 `bash build.sh` 是 CMake 的便捷封装：它配置并编译 `build/`；设置
-`PRECISION=single` 可切换单精度，`bash build.sh clean` 会删除 `build/` 以及当前目录下的
-若干运行输出文件。
-
 程序启动时会打印当前浮点精度，例如：
 
 ```text
@@ -298,6 +294,25 @@ cmake --build build -j
 远场衰减更快。程序在总通量非零时会输出
 `NOTE: Neumann boundary condition has a non-zero net flux...` 提示。
 
+### 5.3 完整流程：编译、预处理、求解
+
+仓库提供两个可运行的完整工作流测试脚本：
+
+```bash
+bash tests/test_added_mass_solver.sh
+bash tests/test_laplace_solver.sh
+```
+
+每个脚本都会依次演示：
+
+1. 用 CMake 配置并编译工程；
+2. 用 `MeshPreprocess` 指定外部点、修复 `data/meshSphere.msh` 到测试目录；
+3. 分别运行 `AddedMassSolver` 或 `LaplaceSolver`；
+4. 检查求解器日志中不再出现方向修复/绕序警告，并与 `tests/reference/sphere` 基线比较结果。
+
+脚本默认编译到 `build/`，可以用环境变量 `BUILD_DIR`、`BUILD_JOBS` 修改；加 `--no-build`
+可以跳过编译，直接使用已有构建结果。详细说明见 `tests/README.md`。
+
 ## 6. OpenMP 并行
 
 两个求解器都可以通过环境变量控制线程数量：
@@ -309,12 +324,6 @@ OMP_PLACES=cores \
 OMP_PROC_BIND=close \
 ./build/AddedMassSolver data/meshSphere \
     -5 0.5 5  -5 0.5 5  -5 0.5 5
-```
-
-仓库中的 `run.sh` 给出了相同形式的运行示例：
-
-```bash
-bash run.sh
 ```
 
 当前并行计算包括：
@@ -426,8 +435,11 @@ src/types.hpp                实数精度、向量和公共常量
 src/meshPreprocess.hpp/.cpp  网格文件读写和绕向修复主体
 src/meshPreprocessOrientation.cpp 绕序一致化、外部点校验和朝外判断
 src/meshPreprocessMain.cpp   MeshPreprocess 入口
-build.sh                     CMake 构建便捷脚本
-run.sh                       OpenMP 运行示例
+tests/run_tests.sh           AddedMassSolver 数值回归测试
+tests/test_added_mass_solver.sh  AddedMassSolver 完整工作流测试
+tests/test_laplace_solver.sh     LaplaceSolver 完整工作流测试
+tests/compare.py             AddedMassSolver 结果比较
+tests/compare_laplace.py     LaplaceSolver 默认边界条件比较
 ```
 
 ## 9. 常见问题
@@ -482,7 +494,9 @@ bash tests/run_tests.sh
 脚本默认使用 `build/AddedMassSolver`，会重新运行三个算例，并将附加质量矩阵、边界速度势/
 法向量、空间场速度势与 `tests/reference/` 中的基线逐项比较。默认容差为相对误差 `1e-8`、
 绝对误差 `1e-10`。也可以只运行指定算例，例如
-`bash tests/run_tests.sh sphere torus`。测试流程、场网格参数、容差及基线更新方法详见
+`bash tests/run_tests.sh sphere torus`。完整流程测试见 `tests/test_added_mass_solver.sh` 和
+`tests/test_laplace_solver.sh`，它们分别演示两个求解器从 CMake 编译、`MeshPreprocess` 预处理
+到运行和结果检查的过程。测试流程、场网格参数、容差及基线更新方法详见
 `tests/README.md`。
 
 ## 11. 代码规范

@@ -3,8 +3,8 @@
 本目录保存三个基于 `data/` 网格的基准算例，用于回归验证 `AddedMassSolver`。
 修改求解器后重新编译并运行本测试，
 将当前结果与 `tests/reference/` 中保存的基线逐项比较，用于发现非预期的数值变化。
-当前回归脚本只运行 `AddedMassSolver`；`LaplaceSolver` 的默认示例 `normal.x` 可与其
-`Phi_Tx` 结果直接对照验证。
+回归脚本 `run_tests.sh` 只运行 `AddedMassSolver`；`LaplaceSolver` 的默认示例 `normal.x`
+由下文的工作流测试与 `Phi_Tx` 基线对照验证。
 
 ## 三个算例
 
@@ -66,6 +66,37 @@ OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 bash tests/run_tests.sh
 运行结果写入 `tests/work/<case>/`（已被 `.gitignore` 忽略），包含求解器输出和
 `stdout.txt`。`wing` 算例需要保存一个 31424×31424 的双精度偶极影响矩阵，峰值内存约 8 GiB，
 需要较长时间。
+
+## 完整工作流测试
+
+两个脚本分别演示两个求解器从 CMake 编译、网格预处理到运行和结果检查的完整流程：
+
+```bash
+bash tests/test_added_mass_solver.sh
+bash tests/test_laplace_solver.sh
+```
+
+每个脚本默认先执行：
+
+```bash
+cmake -S . -B build -DPRECISION=double
+cmake --build build
+```
+
+然后：
+
+- `test_added_mass_solver.sh`：用 `build/MeshPreprocess` 修复 `data/meshSphere.msh`（外部点
+  `(0, 0, 10)`），修复后的网格写到 `tests/work/added_mass_workflow/mesh.msh`；运行
+  `build/AddedMassSolver`，检查日志中不再出现 `Inward surface orientation detected` 或
+  绕序警告，并用 `compare.py` 与 `tests/reference/sphere` 比较附加质量、边界势、法向量、
+  连接关系和空间场；
+- `test_laplace_solver.sh`：同样预处理网格并运行 `build/LaplaceSolver`，使用默认边界条件
+  `normal.x`；检查日志中没有方向/净通量提示，并用 `compare_laplace.py` 将结果的 `Phi`
+  与 `tests/reference/sphere` 的 `Phi_Tx` 比较（边界势和空间场均比较）。
+
+两个脚本都不会修改 `data/` 下的原始网格。可以通过环境变量 `BUILD_DIR` 指定 CMake 构建
+目录（默认 `build/`）、`BUILD_JOBS` 指定并行编译数；加 `--no-build` 可跳过编译，直接使用
+已有构建结果。`LaplaceSolver` 的工作流测试假设默认边界条件 `normal.x` 未被修改。
 
 ## 比较内容与容差
 
