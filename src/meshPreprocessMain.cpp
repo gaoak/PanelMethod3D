@@ -39,8 +39,10 @@ bool parseReal(const std::string& text, Real& value) {
 
 void printUsage() {
     std::cout
-        << "Usage: MeshPreprocess <mesh-file> <x> <y> <z> [-o <output-mesh-file>]\n"
+        << "Usage: MeshPreprocess <mesh-file> <x> <y> <z> [--warp-tol <ratio>] [-o "
+           "<output-mesh-file>]\n"
         << "\n"
+        << "Splits quads exceeding the relative warp tolerance (default 0.01).\n"
         << "Reads a closed Gmsh MSH 2.2 surface mesh, makes the panel winding consistent and\n"
         << "orients every closed component outward, then rewrites the mesh file.\n"
         << "<x> <y> <z> must be a point strictly outside the object(s).\n"
@@ -53,11 +55,20 @@ void printUsage() {
 int main(int argc, char** argv) {
     std::vector<std::string> positional;
     std::string outputPath;
+    Real warpTolerance = 0.01;
     for (int index = 1; index < argc; ++index) {
         const std::string argument = argv[index];
         if (argument == "-h" || argument == "--help") {
             printUsage();
             return 0;
+        }
+        if (argument == "--warp-tol") {
+            if (++index >= argc || !parseReal(argv[index], warpTolerance) ||
+                !std::isfinite(warpTolerance) || warpTolerance < 0) {
+                std::cerr << "ERROR: --warp-tol requires a finite non-negative ratio\n";
+                return 2;
+            }
+            continue;
         }
         if (argument == "-o" || argument == "--output") {
             if (index + 1 >= argc) {
@@ -103,6 +114,14 @@ int main(int argc, char** argv) {
               << "Nodes: " << preprocessor.nodeCount()
               << ", surface panels: " << preprocessor.panelCount() << "\n";
 
+    if (!preprocessor.splitWarpedQuads(warpTolerance, error)) {
+        std::cerr << "ERROR: " << error << "\n";
+        return 1;
+    }
+    std::cout << "Maximum relative quad warp: " << preprocessor.maximumWarp() << " (tolerance "
+              << warpTolerance << ")\n"
+              << "Quads split: " << preprocessor.splitCount()
+              << ", final surface panels: " << preprocessor.panelCount() << "\n";
     if (!preprocessor.repairOrientation(exteriorPoint, error)) {
         std::cerr << "ERROR: " << error << "\n";
         return 1;
@@ -111,7 +130,7 @@ int main(int argc, char** argv) {
               << "Panels whose orientation changed: " << preprocessor.flippedPanelCount() << "\n";
 
     if (outputPath == inputPath && !preprocessor.changed()) {
-        std::cout << "Mesh orientation is already valid; input file was not modified.\n";
+        std::cout << "No mesh changes needed; input file was not modified.\n";
         return 0;
     }
     if (!preprocessor.write(outputPath, error)) {

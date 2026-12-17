@@ -15,6 +15,7 @@ namespace panel {
 class MeshPreprocessor {
 public:
     bool read(const std::string& inputPath, std::string& error);
+    bool splitWarpedQuads(Real tolerance, std::string& error);
     bool repairOrientation(const Vec3& exteriorPoint, std::string& error);
     bool write(const std::string& outputPath, std::string& error) const;
 
@@ -22,7 +23,9 @@ public:
     int panelCount() const { return static_cast<int>(surfaceElements.size()); }
     int componentCount() const { return componentCountValue; }
     int flippedPanelCount() const { return flippedPanelCountValue; }
-    bool changed() const { return flippedPanelCountValue > 0; }
+    int splitCount() const { return splitCountValue; }
+    Real maximumWarp() const { return maximumWarpValue; }
+    bool changed() const { return flippedPanelCountValue > 0 || splitCountValue > 0; }
 
 private:
     struct SurfaceElement {
@@ -42,6 +45,11 @@ private:
     std::vector<Vec3> nodePositions;
     std::vector<SurfaceElement> surfaceElements;
     std::vector<char> flipFlags;
+    std::size_t countLine = 0;
+    int elementCount = 0;
+    int maxElementId = 0;
+    int splitCountValue = 0;
+    Real maximumWarpValue = 0;
     int componentCountValue = 0;
     int flippedPanelCountValue = 0;
 };

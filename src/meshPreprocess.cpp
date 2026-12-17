@@ -1,7 +1,9 @@
 #include "meshPreprocess.hpp"
 
+#include <array>
 #include <cstdio>
 #include <fstream>
+#include <limits>
 #include <sstream>
 
 namespace panel {
@@ -15,6 +17,17 @@ std::string trimmed(const std::string& text) {
     }
     const auto last = text.find_last_not_of(" \t\r\n");
     return text.substr(first, last - first + 1);
+}
+
+// Evaluate both diagonals in 3D. Reject triangles that are degenerate or
+// reversed in projection, then maximize the smaller of the six angles.
+Real triangleQuality(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& normal) {
+    const Vec3 ab = b - a, ac = c - a, bc = c - b;
+    const Vec3 area = cross(ab, ac);
+    const Real longest = std::max({dot(ab, ab), dot(ac, ac), dot(bc, bc)});
+    if (!(dot(area, normal) > geometryTolerance * longest))
+        return 0;
+    return std::atan2(norm(area), std::max({dot(ab, ac), -dot(ab, bc), dot(ac, bc)}));
 }
 
 } // namespace
@@ -37,6 +50,8 @@ int MeshPreprocessor::orientedNodes(int panelIndex, bool flipped, int out[4]) co
 
 bool MeshPreprocessor::read(const std::string& inputPath, std::string& error) {
     lines.clear();
+    splitCountValue = maxElementId = elementCount = 0;
+    maximumWarpValue = 0;
     nodePositions.clear();
     surfaceElements.clear();
     flipFlags.clear();
@@ -109,6 +124,8 @@ bool MeshPreprocessor::read(const std::string& inputPath, std::string& error) {
                     return false;
                 }
             }
+            countLine = index + 1;
+            elementCount = count;
             for (int elementIndex = 0; elementIndex < count; ++elementIndex) {
                 const std::size_t lineIndex = index + 2 + static_cast<std::size_t>(elementIndex);
                 if (lineIndex >= lines.size()) {
@@ -123,6 +140,7 @@ bool MeshPreprocessor::read(const std::string& inputPath, std::string& error) {
                     error = "Invalid element record";
                     return false;
                 }
+                maxElementId = std::max(maxElementId, elementId);
                 if (elementType != 2 && elementType != 3) {
                     continue;
                 }
@@ -175,6 +193,73 @@ bool MeshPreprocessor::read(const std::string& inputPath, std::string& error) {
     return true;
 }
 
+bool MeshPreprocessor::splitWarpedQuads(Real tolerance, std::string& error) {
+    const std::size_t originalCount = surfaceElements.size();
+    const std::size_t endElements = countLine + 1 + elementCount;
+    for (std::size_t k = 0; k < originalCount; ++k) {
+        SurfaceElement& quad = surfaceElements[k];
+        if (quad.elementType != 3)
+            continue;
+        std::array<Vec3, 4> v{};
+        const Vec3 origin = nodePositions[quad.nodeIds[0] - 1];
+        Real span = 0;
+        for (int i = 1; i < 4; ++i) {
+            v[i] = nodePositions[quad.nodeIds[i] - 1] - origin;
+            for (int j = 0; j < i; ++j)
+                span = std::max(span, norm(v[i] - v[j]));
+        }
+        const Vec3 area = cross(v[2], v[3] - v[1]);
+        const Real magnitude = norm(area);
+        if (!(magnitude > geometryTolerance * span * span)) {
+            error = "Degenerate quadrilateral " + std::to_string(quad.elementId);
+            return false;
+        }
+        const Vec3 normal = area / magnitude;
+        const Vec3 mean = (v[1] + v[2] + v[3]) / Real(4);
+        Real warp = 0;
+        for (const Vec3& vertex : v)
+            warp = std::max(warp, std::abs(dot(vertex - mean, normal)) / span);
+        maximumWarpValue = std::max(maximumWarpValue, warp);
+        if (warp <= tolerance)
+            continue;
+
+        const Real first = std::min(triangleQuality(v[0], v[1], v[2], normal),
+                                    triangleQuality(v[0], v[2], v[3], normal));
+        const Real second = std::min(triangleQuality(v[1], v[2], v[3], normal),
+                                     triangleQuality(v[1], v[3], v[0], normal));
+        if (!(std::max(first, second) > 0)) {
+            error = "No valid diagonal for quadrilateral " + std::to_string(quad.elementId);
+            return false;
+        }
+        if (maxElementId == std::numeric_limits<int>::max() ||
+            elementCount == std::numeric_limits<int>::max()) {
+            error = "Cannot add a triangle: Gmsh element ID or count overflow";
+            return false;
+        }
+        if (second > first)
+            std::rotate(quad.nodeIds.begin(), quad.nodeIds.begin() + 1, quad.nodeIds.end());
+        quad.elementType = 2;
+        SurfaceElement extra = quad;
+        extra.nodeIds.erase(extra.nodeIds.begin() + 1);
+        quad.nodeIds.pop_back();
+        // Keep the original ID and slot for one child; append the other before
+        // $EndElements. Empty slots are serialized after orientation repair.
+        lines[quad.lineIndex].clear();
+        extra.elementId = ++maxElementId;
+        extra.lineIndex = endElements + (surfaceElements.size() - originalCount);
+        ++elementCount;
+        surfaceElements.push_back(std::move(extra));
+    }
+    const int added = static_cast<int>(surfaceElements.size() - originalCount);
+    if (added > 0) {
+        lines.insert(lines.begin() + endElements, added, std::string{});
+        lines[countLine] = std::to_string(elementCount);
+        splitCountValue += added;
+        flipFlags.clear();
+    }
+    return true;
+}
+
 bool MeshPreprocessor::write(const std::string& outputPath, std::string& error) const {
     if (flipFlags.size() != surfaceElements.size()) {
         error = "Orientation has not been repaired";
@@ -183,12 +268,12 @@ bool MeshPreprocessor::write(const std::string& outputPath, std::string& error) 
 
     std::vector<std::string> outputLines = lines;
     for (std::size_t panelIndex = 0; panelIndex < surfaceElements.size(); ++panelIndex) {
-        if (!flipFlags[panelIndex]) {
+        const SurfaceElement& element = surfaceElements[panelIndex];
+        if (!flipFlags[panelIndex] && !outputLines[element.lineIndex].empty()) {
             continue;
         }
-        const SurfaceElement& element = surfaceElements[panelIndex];
         int nodes[4] = {};
-        const int count = orientedNodes(static_cast<int>(panelIndex), true, nodes);
+        const int count = orientedNodes(static_cast<int>(panelIndex), flipFlags[panelIndex], nodes);
         std::ostringstream line;
         line << element.elementId << ' ' << element.elementType << ' ' << element.tags.size();
         for (int tag : element.tags) {

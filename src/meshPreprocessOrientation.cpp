@@ -252,37 +252,21 @@ bool MeshPreprocessor::repairOrientation(const Vec3& exteriorPoint, std::string&
         Vec3 probeCenter{};
         Vec3 probeNormal{};
         for (int panelIndex : component) {
-            int nodes[4] = {};
-            const bool flipped = flipFlags[static_cast<std::size_t>(panelIndex)] != 0;
-            const int numberOfNodes = orientedNodes(panelIndex, flipped, nodes);
-            Vec3 vertices[4];
-            for (int index = 0; index < numberOfNodes; ++index) {
-                vertices[index] = nodePositions[static_cast<std::size_t>(nodes[index] - 1)];
-            }
-            Vec3 edgeA;
-            Vec3 edgeB;
-            if (numberOfNodes == 3) {
-                edgeA = vertices[2] - vertices[0];
-                edgeB = vertices[2] - vertices[1];
-            } else {
-                edgeA = vertices[2] - vertices[0];
-                edgeB = vertices[3] - vertices[1];
-            }
-            const Vec3 normalVector = cross(edgeA, edgeB);
-            const Real normalLength = norm(normalVector);
-            if (!(normalLength > Real(0))) {
-                continue;
-            }
-            const Real area = normalLength / Real(2);
-            if (area > bestArea) {
-                bestArea = area;
-                probePanel = panelIndex;
-                probeNormal = normalVector / normalLength;
-                Vec3 sum{};
-                for (int index = 0; index < numberOfNodes; ++index) {
-                    sum = sum + vertices[index];
+            // Use the same surface as the ray test. A warped quad's vertex mean
+            // can lie on the wrong side of its triangulation even after offsetting.
+            Triangle triangles[2];
+            const int count = collectTriangles(panelIndex, flipFlags[panelIndex], triangles);
+            for (int i = 0; i < count; ++i) {
+                const Triangle& t = triangles[i];
+                const Vec3 normalVector = cross(t.b - t.a, t.c - t.a);
+                const Real normalLength = norm(normalVector);
+                const Real area = normalLength / Real(2);
+                if (area > bestArea) {
+                    bestArea = area;
+                    probePanel = panelIndex;
+                    probeNormal = normalVector / normalLength;
+                    probeCenter = (t.a + t.b + t.c) / Real(3);
                 }
-                probeCenter = sum / Real(numberOfNodes);
             }
         }
         if (probePanel < 0) {
