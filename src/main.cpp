@@ -10,7 +10,7 @@
 #include "field.hpp"
 #include "logger.hpp"
 #include "mesh.hpp"
-#include "panel_solver.hpp"
+#include "panelSolver.hpp"
 #include "tecplot.hpp"
 #include "types.hpp"
 
@@ -41,12 +41,12 @@ bool parseRealArgument(const std::string& text, Real& value) {
 
 void writeAddedMass(
     const std::string& outputName,
-    const std::array<std::array<Real, kDofCount>, kDofCount>& matrix) {
+    const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
     std::ofstream out(outputName, std::ios::out | std::ios::trunc);
     out << "# Rows/columns: Tx Ty Tz Rx Ry Rz\n";
     out << std::scientific << std::setprecision(15);
-    for (int row = 0; row < kDofCount; ++row) {
-        for (int column = 0; column < kDofCount; ++column) {
+    for (int row = 0; row < dofCount; ++row) {
+        for (int column = 0; column < dofCount; ++column) {
             out << ' ' << std::setw(24) << matrix[row][column];
         }
         out << '\n';
@@ -54,10 +54,10 @@ void writeAddedMass(
 }
 
 void printMatrix(
-    const std::array<std::array<Real, kDofCount>, kDofCount>& matrix) {
+    const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
     std::cout << std::scientific << std::setprecision(5);
-    for (int row = 0; row < kDofCount; ++row) {
-        for (int column = 0; column < kDofCount; ++column) {
+    for (int row = 0; row < dofCount; ++row) {
+        for (int column = 0; column < dofCount; ++column) {
             std::cout << ' ' << std::setw(13) << matrix[row][column];
         }
         std::cout << '\n';

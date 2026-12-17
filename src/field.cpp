@@ -9,7 +9,7 @@
 
 #include "logger.hpp"
 #include "mesh.hpp"
-#include "panel_solver.hpp"
+#include "panelSolver.hpp"
 #include "tecplot.hpp"
 
 namespace apame {
@@ -47,15 +47,15 @@ bool FieldPotential::computeAndWrite(const std::string& outputName,
     int xCount = 0;
     int yCount = 0;
     int zCount = 0;
-    if (!gridAxisSize(block.xmin, block.dx, block.xmax, xCount)) {
+    if (!gridAxisSize(block.xMin, block.dx, block.xMax, xCount)) {
         logger.message("ERROR: Invalid x grid [xmin,dx,xmax]");
         return false;
     }
-    if (!gridAxisSize(block.ymin, block.dy, block.ymax, yCount)) {
+    if (!gridAxisSize(block.yMin, block.dy, block.yMax, yCount)) {
         logger.message("ERROR: Invalid y grid [ymin,dy,ymax]");
         return false;
     }
-    if (!gridAxisSize(block.zmin, block.dz, block.zmax, zCount)) {
+    if (!gridAxisSize(block.zMin, block.dz, block.zMax, zCount)) {
         logger.message("ERROR: Invalid z grid [zmin,dz,zmax]");
         return false;
     }
@@ -67,7 +67,7 @@ bool FieldPotential::computeAndWrite(const std::string& outputName,
 
     std::vector<Real> fieldPhi;
     try {
-        fieldPhi.assign(static_cast<std::size_t>(pointCount) * kDofCount,
+        fieldPhi.assign(static_cast<std::size_t>(pointCount) * dofCount,
                         Real(0));
     } catch (const std::bad_alloc&) {
         logger.message("ERROR: Cannot allocate field-potential arrays");
@@ -80,28 +80,28 @@ bool FieldPotential::computeAndWrite(const std::string& outputName,
 
 #pragma omp parallel for schedule(static)
     for (std::int64_t pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
-        const std::int64_t kIndex = pointIndex / planeCount;
+        const std::int64_t zIndex = pointIndex / planeCount;
         const std::int64_t remainder = pointIndex % planeCount;
-        const std::int64_t jIndex = remainder / xCount;
-        const std::int64_t iIndex = remainder % xCount;
-        const Real fieldX = block.xmin + static_cast<Real>(iIndex) * block.dx;
-        const Real fieldY = block.ymin + static_cast<Real>(jIndex) * block.dy;
-        const Real fieldZ = block.zmin + static_cast<Real>(kIndex) * block.dz;
+        const std::int64_t yIndex = remainder / xCount;
+        const std::int64_t xIndex = remainder % xCount;
+        const Real fieldX = block.xMin + static_cast<Real>(xIndex) * block.dx;
+        const Real fieldY = block.yMin + static_cast<Real>(yIndex) * block.dy;
+        const Real fieldZ = block.zMin + static_cast<Real>(zIndex) * block.dz;
         const Vec3 point{fieldX, fieldY, fieldZ};
 
-        Real values[kDofCount] = {};
+        Real values[dofCount] = {};
         for (int panel = 0; panel < panelCount; ++panel) {
             Real doublet = 0;
             Real source = 0;
             mesh.panel(panel).influence(point, doublet, source);
-            for (int dof = 0; dof < kDofCount; ++dof) {
+            for (int dof = 0; dof < dofCount; ++dof) {
                 const std::size_t index =
                     static_cast<std::size_t>(dof) * panelCount + panel;
                 values[dof] = values[dof] + doublet * potential[index];
                 values[dof] = values[dof] + source * sigma[index];
             }
         }
-        for (int dof = 0; dof < kDofCount; ++dof) {
+        for (int dof = 0; dof < dofCount; ++dof) {
             const std::size_t index =
                 static_cast<std::size_t>(dof) *
                     static_cast<std::size_t>(pointCount) +

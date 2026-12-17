@@ -277,14 +277,14 @@ data/meshSphere.log
 src/main.cpp                 主程序、参数解析和计算流程
 src/mesh.hpp, src/mesh.cpp   网格读取、方向修正和面元几何构建
 src/panel.hpp                面元基类及三角形/四边形面元接口
-src/panel_geometry.cpp       面元几何、面积、法向量和局部坐标系
-src/panel_influence.cpp      源和偶极影响系数
-src/panel_solver.hpp/.cpp    影响矩阵组装、六自由度右端项、线性求解和附加质量
+src/panelGeometry.cpp        面元几何、面积、法向量和局部坐标系
+src/panelInfluence.cpp       源和偶极影响系数
+src/panelSolver.hpp/.cpp     影响矩阵组装、六自由度右端项、线性求解和附加质量
 src/field.hpp/.cpp           空间场速度势计算
 src/tecplot.hpp              边界势和空间场输出接口
-src/tecplot_ascii.cpp        potential.dat 输出
-src/tecplot_binary.cpp       field_potential<N>.plt 的 TDV112 二进制输出
-src/mkl.hpp, src/mkl_mkl.cpp 单/双精度 MKL/LAPACK 接口封装
+src/tecplotAscii.cpp         potential.dat 输出
+src/tecplotBinary.cpp        field_potential<N>.plt 的 TDV112 二进制输出
+src/mkl.hpp, src/mkl.cpp     单/双精度 MKL/LAPACK 接口封装
 src/logger.hpp/.cpp          消息和日志输出
 src/types.hpp                实数精度、向量和公共常量
 build.sh                     icpx/MKL 编译脚本

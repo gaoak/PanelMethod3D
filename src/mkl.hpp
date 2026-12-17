@@ -5,7 +5,7 @@
 namespace apame {
 
 // Column-major LAPACK/BLAS entry points, matching the original module_mkl
-// interfaces.  The MKL implementation lives in mkl_mkl.cpp.
+// interfaces.  The MKL implementation lives in mkl.cpp.
 void solveLinearSystem(int n, int nrhs, Real* a, int lda, int* ipiv, Real* b,
                        int ldb, int& info);
 

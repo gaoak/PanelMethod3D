@@ -17,13 +17,13 @@ using Real = double;
 
 namespace apame {
 
-constexpr int kDofCount = 6;
+constexpr int dofCount = 6;
 
 // Numerical parameters fixed in the solver (formerly module_mesh globals).
-constexpr Real kError = static_cast<Real>(1.0e-7);
-constexpr Real kCollocationOffset = static_cast<Real>(1.0e-7);
-constexpr Real kFarFieldFactor = static_cast<Real>(5.0);
-constexpr Real kFourPi = static_cast<Real>(0.079577471545948);
+constexpr Real errorTolerance = static_cast<Real>(1.0e-7);
+constexpr Real collocationOffset = static_cast<Real>(1.0e-7);
+constexpr Real farFieldFactor = static_cast<Real>(5.0);
+constexpr Real fourPi = static_cast<Real>(0.079577471545948);
 
 struct Vec3 {
     Real x = 0;
@@ -70,15 +70,15 @@ inline Real norm(const Vec3& vector) {
 
 // A Cartesian field-grid block (nine values from the command line).
 struct FieldBlock {
-    Real xmin = 0;
+    Real xMin = 0;
     Real dx = 0;
-    Real xmax = 0;
-    Real ymin = 0;
+    Real xMax = 0;
+    Real yMin = 0;
     Real dy = 0;
-    Real ymax = 0;
-    Real zmin = 0;
+    Real yMax = 0;
+    Real zMin = 0;
     Real dz = 0;
-    Real zmax = 0;
+    Real zMax = 0;
 };
 
 }  // namespace apame

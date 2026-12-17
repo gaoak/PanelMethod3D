@@ -24,8 +24,8 @@ std::string trimmed(const std::string& text) {
 }  // namespace
 
 bool Mesh::readMsh(const std::string& fileStem, Logger& logger) {
-    nodes_.clear();
-    panels_.clear();
+    nodePositions.clear();
+    panelList.clear();
 
     std::ifstream input(fileStem + ".msh");
     if (!input.is_open()) {
@@ -69,7 +69,7 @@ bool Mesh::readMsh(const std::string& fileStem, Logger& logger) {
                         "ERROR: Node IDs must be contiguous and ordered from 1");
                     return false;
                 }
-                nodes_.push_back(Vec3{x, y, z});
+                nodePositions.push_back(Vec3{x, y, z});
             }
             nodesFound = true;
         } else if (marker == "$Elements") {
@@ -117,7 +117,7 @@ bool Mesh::readMsh(const std::string& fileStem, Logger& logger) {
                         logger.message("ERROR: Invalid surface element");
                         return false;
                     }
-                    panels_.push_back(
+                    panelList.push_back(
                         std::make_unique<TrianglePanel>(node1, node2, node3));
                 } else {
                     int node1 = 0;
@@ -128,7 +128,7 @@ bool Mesh::readMsh(const std::string& fileStem, Logger& logger) {
                         logger.message("ERROR: Invalid surface element");
                         return false;
                     }
-                    panels_.push_back(std::make_unique<QuadPanel>(
+                    panelList.push_back(std::make_unique<QuadPanel>(
                         node1, node2, node3, node4));
                 }
             }
@@ -136,17 +136,17 @@ bool Mesh::readMsh(const std::string& fileStem, Logger& logger) {
         }
     }
 
-    if (!nodesFound || !elementsFound || panels_.empty()) {
+    if (!nodesFound || !elementsFound || panelList.empty()) {
         logger.message("ERROR: Mesh contains no surface panel mesh");
         return false;
     }
 
-    const int nodeCount = static_cast<int>(nodes_.size());
-    for (const auto& panel : panels_) {
-        const int n1 = panel->node(0);
-        const int n2 = panel->node(1);
-        const int n3 = panel->node(2);
-        const int n4 = panel->node(3);
+    const int nodeCount = static_cast<int>(nodePositions.size());
+    for (const auto& panel : panelList) {
+        const int n1 = panel->nodeId(0);
+        const int n2 = panel->nodeId(1);
+        const int n3 = panel->nodeId(2);
+        const int n4 = panel->nodeId(3);
         if (std::min({n1, n2, n3}) <= 0 ||
             std::max({n1, n2, n3, n4}) > nodeCount) {
             logger.message("ERROR: Surface panel references an invalid node");
@@ -162,19 +162,19 @@ bool Mesh::readMsh(const std::string& fileStem, Logger& logger) {
 }
 
 bool Mesh::orientOutward(Logger& logger) {
-    if (nodes_.empty()) {
+    if (nodePositions.empty()) {
         logger.message(
             "ERROR: Surface orientation cannot be determined; the body mesh must be closed");
         return false;
     }
 
-    Real minX = nodes_[0].x;
-    Real maxX = nodes_[0].x;
-    Real minY = nodes_[0].y;
-    Real maxY = nodes_[0].y;
-    Real minZ = nodes_[0].z;
-    Real maxZ = nodes_[0].z;
-    for (const Vec3& node : nodes_) {
+    Real minX = nodePositions[0].x;
+    Real maxX = nodePositions[0].x;
+    Real minY = nodePositions[0].y;
+    Real maxY = nodePositions[0].y;
+    Real minZ = nodePositions[0].z;
+    Real maxZ = nodePositions[0].z;
+    for (const Vec3& node : nodePositions) {
         minX = std::min(minX, node.x);
         maxX = std::max(maxX, node.x);
         minY = std::min(minY, node.y);
@@ -193,8 +193,8 @@ bool Mesh::orientOutward(Logger& logger) {
         (meshScale * meshScale * meshScale);
 
     Real signedVolume = 0;
-    for (const auto& panel : panels_) {
-        signedVolume = signedVolume + panel->signedVolume(nodes_, reference);
+    for (const auto& panel : panelList) {
+        signedVolume = signedVolume + panel->signedVolume(nodePositions, reference);
     }
 
     if (std::abs(signedVolume) <= orientationTolerance) {
@@ -206,7 +206,7 @@ bool Mesh::orientOutward(Logger& logger) {
     if (signedVolume < 0) {
         logger.message(
             "Inward surface orientation detected; reversing panels in memory...");
-        for (auto& panel : panels_) {
+        for (auto& panel : panelList) {
             panel->reverseOrientation();
         }
     }
@@ -216,8 +216,8 @@ bool Mesh::orientOutward(Logger& logger) {
 
 bool Mesh::buildGeometry(Logger& logger) {
     std::string errorMessage;
-    for (auto& panel : panels_) {
-        if (!panel->buildGeometry(nodes_, errorMessage)) {
+    for (auto& panel : panelList) {
+        if (!panel->buildGeometry(nodePositions, errorMessage)) {
             logger.message(errorMessage);
             return false;
         }

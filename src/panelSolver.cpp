@@ -1,4 +1,4 @@
-#include "panel_solver.hpp"
+#include "panelSolver.hpp"
 
 #include <new>
 
@@ -7,13 +7,13 @@
 
 namespace apame {
 
-PanelSolver::PanelSolver(const Mesh& mesh, Logger& logger)
-    : mesh_(mesh), logger_(logger) {}
+PanelSolver::PanelSolver(const Mesh& meshData, Logger& loggerData)
+    : mesh(meshData), logger(loggerData) {}
 
 std::vector<Real> PanelSolver::computeSourceStrengths(const Mesh& mesh) {
     const int panelCount = mesh.panelCount();
     std::vector<Real> sigma(
-        static_cast<std::size_t>(panelCount) * kDofCount);
+        static_cast<std::size_t>(panelCount) * dofCount);
     for (int panel = 0; panel < panelCount; ++panel) {
         const Vec3& normal = mesh.panel(panel).normal();
         const Vec3& center = mesh.panel(panel).center();
@@ -31,100 +31,100 @@ std::vector<Real> PanelSolver::computeSourceStrengths(const Mesh& mesh) {
 }
 
 bool PanelSolver::buildInfluence() {
-    const int panelCount = mesh_.panelCount();
+    const int panelCount = mesh.panelCount();
     const std::size_t matrixSize =
         static_cast<std::size_t>(panelCount) * panelCount;
 
     try {
-        doubletMatrix_.assign(matrixSize, Real(0));
+        doubletMatrix.assign(matrixSize, Real(0));
     } catch (const std::bad_alloc&) {
-        logger_.message("ERROR: Cannot allocate doublet influence matrix");
+        logger.message("ERROR: Cannot allocate doublet influence matrix");
         return false;
     }
     try {
-        sourceMatrix_.assign(matrixSize, Real(0));
+        sourceMatrix.assign(matrixSize, Real(0));
     } catch (const std::bad_alloc&) {
-        logger_.message("ERROR: Cannot allocate source influence matrix");
-        doubletMatrix_.clear();
+        logger.message("ERROR: Cannot allocate source influence matrix");
+        doubletMatrix.clear();
         return false;
     }
 
 #pragma omp parallel for schedule(static, 10)
     for (int j = 0; j < panelCount; ++j) {
-        const Panel& sourcePanel = mesh_.panel(j);
+        const Panel& sourcePanel = mesh.panel(j);
         for (int i = 0; i < panelCount; ++i) {
             Real doublet = 0;
             Real source = 0;
-            sourcePanel.influence(mesh_.panel(i).collocationPoint(), doublet,
+            sourcePanel.influence(mesh.panel(i).collocationPoint(), doublet,
                                   source);
             const std::size_t index =
                 static_cast<std::size_t>(j) * panelCount + i;
-            doubletMatrix_[index] = (i == j) ? Real(-0.5) : doublet;
-            sourceMatrix_[index] = source;
+            doubletMatrix[index] = (i == j) ? Real(-0.5) : doublet;
+            sourceMatrix[index] = source;
         }
     }
     return true;
 }
 
 bool PanelSolver::buildRightHandSide() {
-    const int panelCount = mesh_.panelCount();
+    const int panelCount = mesh.panelCount();
     try {
-        sigma_ = computeSourceStrengths(mesh_);
-        rhs_.assign(static_cast<std::size_t>(panelCount) * kDofCount, Real(0));
+        sourceStrengths = computeSourceStrengths(mesh);
+        rhs.assign(static_cast<std::size_t>(panelCount) * dofCount, Real(0));
     } catch (const std::bad_alloc&) {
-        logger_.message("ERROR: Cannot allocate RHS arrays");
+        logger.message("ERROR: Cannot allocate RHS arrays");
         return false;
     }
 
-    matrixMultiply('N', 'N', panelCount, kDofCount, panelCount, Real(1),
-                   sourceMatrix_.data(), panelCount, sigma_.data(), panelCount,
-                   Real(0), rhs_.data(), panelCount);
+    matrixMultiply('N', 'N', panelCount, dofCount, panelCount, Real(1),
+                   sourceMatrix.data(), panelCount, sourceStrengths.data(), panelCount,
+                   Real(0), rhs.data(), panelCount);
 
     // The original driver deallocates the source influence matrix before the
     // linear solve.
-    std::vector<Real>().swap(sourceMatrix_);
+    std::vector<Real>().swap(sourceMatrix);
     return true;
 }
 
 bool PanelSolver::solve() {
-    const int panelCount = mesh_.panelCount();
+    const int panelCount = mesh.panelCount();
     int info = 0;
     try {
         std::vector<int> ipiv(panelCount);
-        potential_.assign(static_cast<std::size_t>(panelCount) * kDofCount,
+        potentialValues.assign(static_cast<std::size_t>(panelCount) * dofCount,
                           Real(0));
-        solveLinearSystem(panelCount, kDofCount, doubletMatrix_.data(),
-                          panelCount, ipiv.data(), rhs_.data(), panelCount,
+        solveLinearSystem(panelCount, dofCount, doubletMatrix.data(),
+                          panelCount, ipiv.data(), rhs.data(), panelCount,
                           info);
     } catch (const std::bad_alloc&) {
-        logger_.message("ERROR: Cannot allocate linear-solver arrays");
+        logger.message("ERROR: Cannot allocate linear-solver arrays");
         return false;
     }
 
     if (info < 0) {
-        logger_.message("ERROR: Illegal argument passed to GESV");
+        logger.message("ERROR: Illegal argument passed to GESV");
         return false;
     }
     if (info > 0) {
-        logger_.message("ERROR: Singular influence matrix");
+        logger.message("ERROR: Singular influence matrix");
         return false;
     }
 
     // APAME's doublet unknown has the opposite sign to the physical potential.
-    for (std::size_t index = 0; index < rhs_.size(); ++index) {
-        potential_[index] = -rhs_[index];
+    for (std::size_t index = 0; index < rhs.size(); ++index) {
+        potentialValues[index] = -rhs[index];
     }
-    std::vector<Real>().swap(doubletMatrix_);
-    std::vector<Real>().swap(rhs_);
+    std::vector<Real>().swap(doubletMatrix);
+    std::vector<Real>().swap(rhs);
     return true;
 }
 
 void PanelSolver::computeAddedMass() {
-    const int panelCount = mesh_.panelCount();
-    std::vector<std::array<Real, kDofCount>> rigidNormal(panelCount);
+    const int panelCount = mesh.panelCount();
+    std::vector<std::array<Real, dofCount>> rigidNormal(panelCount);
     for (int panel = 0; panel < panelCount; ++panel) {
-        const Vec3& normal = mesh_.panel(panel).normal();
-        const Vec3& center = mesh_.panel(panel).center();
+        const Vec3& normal = mesh.panel(panel).normal();
+        const Vec3& center = mesh.panel(panel).center();
         rigidNormal[panel][0] = normal.x;
         rigidNormal[panel][1] = normal.y;
         rigidNormal[panel][2] = normal.z;
@@ -133,19 +133,19 @@ void PanelSolver::computeAddedMass() {
         rigidNormal[panel][5] = center.x * normal.y - center.y * normal.x;
     }
 
-    addedMass_ = {};
-    for (int i = 0; i < kDofCount; ++i) {
+    addedMassMatrix = {};
+    for (int i = 0; i < dofCount; ++i) {
         for (int j = 0; j <= i; ++j) {
             Real value = 0;
             for (int panel = 0; panel < panelCount; ++panel) {
                 value = value -
-                        mesh_.panel(panel).area() *
-                            potential_[static_cast<std::size_t>(i) * panelCount +
+                        mesh.panel(panel).area() *
+                            potentialValues[static_cast<std::size_t>(i) * panelCount +
                                        panel] *
                             rigidNormal[panel][j];
             }
-            addedMass_[i][j] = value;
-            addedMass_[j][i] = value;
+            addedMassMatrix[i][j] = value;
+            addedMassMatrix[j][i] = value;
         }
     }
 }

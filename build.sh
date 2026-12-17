@@ -44,10 +44,10 @@ case "${1:-build}" in
         fi
         "${CXX}" -std=c++17 -O2 ${OPENMP_FLAGS} ${PRECISION_DEFINE}         \
             ${MKL_FLAGS} ${MKL_INCLUDE}                                      \
-            src/main.cpp src/logger.cpp src/panel_geometry.cpp               \
-            src/panel_influence.cpp src/mesh.cpp src/panel_solver.cpp        \
-            src/field.cpp src/tecplot_ascii.cpp src/tecplot_binary.cpp       \
-            src/mkl_mkl.cpp                                                  \
+            src/main.cpp src/logger.cpp src/panelGeometry.cpp              \
+            src/panelInfluence.cpp src/mesh.cpp src/panelSolver.cpp        \
+            src/field.cpp src/tecplotAscii.cpp src/tecplotBinary.cpp       \
+            src/mkl.cpp                                                    \
             -o ApameRun                                                      \
             -Wl,--disable-new-dtags ${RPATH_FLAGS}
         ;;

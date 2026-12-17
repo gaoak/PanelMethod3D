@@ -6,7 +6,7 @@
 
 #include "logger.hpp"
 #include "mesh.hpp"
-#include "panel_solver.hpp"
+#include "panelSolver.hpp"
 
 namespace apame {
 
@@ -62,7 +62,7 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
 
     values.resize(panelCount);
     const std::vector<Real>& potential = solver.potential();
-    for (int dof = 0; dof < kDofCount; ++dof) {
+    for (int dof = 0; dof < dofCount; ++dof) {
         for (int panel = 0; panel < panelCount; ++panel) {
             values[panel] =
                 potential[static_cast<std::size_t>(dof) * panelCount + panel];
@@ -81,11 +81,11 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
 
     for (int panel = 0; panel < panelCount; ++panel) {
         const Panel& current = mesh.panel(panel);
-        out << ' ' << std::setw(10) << current.node(0);
-        out << ' ' << std::setw(10) << current.node(1);
-        out << ' ' << std::setw(10) << current.node(2);
+        out << ' ' << std::setw(10) << current.nodeId(0);
+        out << ' ' << std::setw(10) << current.nodeId(1);
+        out << ' ' << std::setw(10) << current.nodeId(2);
         out << ' ' << std::setw(10)
-            << (current.nodeCount() == 4 ? current.node(3) : current.node(2));
+            << (current.nodeCount() == 4 ? current.nodeId(3) : current.nodeId(2));
         out << '\n';
     }
 

@@ -11,7 +11,7 @@ class Logger {
 public:
     explicit Logger(const std::string& path);
 
-    bool isOpen() const { return log_.is_open(); }
+    bool isOpen() const { return logFile.is_open(); }
 
     void message(const std::string& text);
     // Used for the final "Job complete" record, which the original wrote only
@@ -19,7 +19,7 @@ public:
     void logLine(const std::string& text);
 
 private:
-    std::ofstream log_;
+    std::ofstream logFile;
 };
 
 }  // namespace apame

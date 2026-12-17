@@ -97,17 +97,17 @@ bool TecplotFieldWriter::write(const std::string& outputName,
     writeInt32(out, 0);
     writeInt32(out, -1);
 
-    writeFloat64(out, static_cast<double>(block.xmin));
+    writeFloat64(out, static_cast<double>(block.xMin));
     writeFloat64(out, static_cast<double>(
-                         block.xmin + static_cast<Real>(xCount - 1) * block.dx));
-    writeFloat64(out, static_cast<double>(block.ymin));
+                         block.xMin + static_cast<Real>(xCount - 1) * block.dx));
+    writeFloat64(out, static_cast<double>(block.yMin));
     writeFloat64(out, static_cast<double>(
-                         block.ymin + static_cast<Real>(yCount - 1) * block.dy));
-    writeFloat64(out, static_cast<double>(block.zmin));
+                         block.yMin + static_cast<Real>(yCount - 1) * block.dy));
+    writeFloat64(out, static_cast<double>(block.zMin));
     writeFloat64(out, static_cast<double>(
-                         block.zmin + static_cast<Real>(zCount - 1) * block.dz));
+                         block.zMin + static_cast<Real>(zCount - 1) * block.dz));
 
-    for (int dof = 0; dof < kDofCount; ++dof) {
+    for (int dof = 0; dof < dofCount; ++dof) {
         const std::size_t offset =
             static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount);
         Real minimum = fieldPhi[offset];
@@ -128,19 +128,19 @@ bool TecplotFieldWriter::write(const std::string& outputName,
     for (int variable = 0; variable < 3; ++variable) {
         for (std::int64_t pointIndex = 0; pointIndex < pointCount;
              ++pointIndex) {
-            const std::int64_t kIndex = pointIndex / planeCount;
+            const std::int64_t zIndex = pointIndex / planeCount;
             const std::int64_t remainder = pointIndex % planeCount;
-            const std::int64_t jIndex = remainder / xCount;
-            const std::int64_t iIndex = remainder % xCount;
+            const std::int64_t yIndex = remainder / xCount;
+            const std::int64_t xIndex = remainder % xCount;
             if (variable == 0) {
                 outputValues[static_cast<std::size_t>(pointIndex)] =
-                    block.xmin + static_cast<Real>(iIndex) * block.dx;
+                    block.xMin + static_cast<Real>(xIndex) * block.dx;
             } else if (variable == 1) {
                 outputValues[static_cast<std::size_t>(pointIndex)] =
-                    block.ymin + static_cast<Real>(jIndex) * block.dy;
+                    block.yMin + static_cast<Real>(yIndex) * block.dy;
             } else {
                 outputValues[static_cast<std::size_t>(pointIndex)] =
-                    block.zmin + static_cast<Real>(kIndex) * block.dz;
+                    block.zMin + static_cast<Real>(zIndex) * block.dz;
             }
         }
         out.write(reinterpret_cast<const char*>(outputValues.data()),
@@ -148,7 +148,7 @@ bool TecplotFieldWriter::write(const std::string& outputName,
                       static_cast<std::size_t>(pointCount) * sizeof(Real)));
     }
 
-    for (int dof = 0; dof < kDofCount; ++dof) {
+    for (int dof = 0; dof < dofCount; ++dof) {
         const Real* pointer =
             fieldPhi.data() +
             static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount);
