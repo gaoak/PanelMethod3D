@@ -4,7 +4,7 @@
 
 #include "types.hpp"
 
-namespace apame {
+namespace panel {
 
 class Logger;
 class Mesh;
@@ -19,4 +19,4 @@ public:
                                 const FieldBlock& block, Logger& logger);
 };
 
-}  // namespace apame
+}  // namespace panel

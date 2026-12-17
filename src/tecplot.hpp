@@ -5,7 +5,7 @@
 
 #include "types.hpp"
 
-namespace apame {
+namespace panel {
 
 class Logger;
 class Mesh;
@@ -27,4 +27,4 @@ public:
                       Logger& logger);
 };
 
-}  // namespace apame
+}  // namespace panel

@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-namespace apame {
+namespace panel {
 
 Logger::Logger(const std::string& path)
     : logFile(path, std::ios::out | std::ios::trunc) {}
@@ -19,4 +19,4 @@ void Logger::logLine(const std::string& text) {
     logFile.flush();
 }
 
-}  // namespace apame
+}  // namespace panel

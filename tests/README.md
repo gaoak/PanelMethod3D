@@ -41,10 +41,10 @@ bash tests/run_tests.sh
 bash tests/run_tests.sh sphere torus
 ```
 
-脚本使用仓库根目录下的 `ApameRun`；可以用环境变量 `APAME_BIN` 指定其它路径：
+脚本使用仓库根目录下的 `PanelMethod3D`；可以用环境变量 `PANEL_BIN` 指定其它路径：
 
 ```bash
-APAME_BIN=/path/to/ApameRun bash tests/run_tests.sh
+PANEL_BIN=/path/to/PanelMethod3D bash tests/run_tests.sh
 ```
 
 线程数通过 OpenMP/MKL 环境变量控制，例如：
@@ -76,7 +76,7 @@ OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 bash tests/run_tests.sh
 默认容差为 `rtol = 1e-8`、`atol = 1e-10`。可用环境变量临时调整：
 
 ```bash
-APAME_TEST_RTOL=1e-7 APAME_TEST_ATOL=1e-9 bash tests/run_tests.sh
+PANEL_TEST_RTOL=1e-7 PANEL_TEST_ATOL=1e-9 bash tests/run_tests.sh
 ```
 
 若网格输出尺寸（N/E）或空间场网格尺寸与基线不同，会直接报错。

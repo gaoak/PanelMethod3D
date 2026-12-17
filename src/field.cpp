@@ -12,7 +12,7 @@
 #include "panelSolver.hpp"
 #include "tecplot.hpp"
 
-namespace apame {
+namespace panel {
 
 namespace {
 
@@ -114,4 +114,4 @@ bool FieldPotential::computeAndWrite(const std::string& outputName,
                                      zCount, block, logger);
 }
 
-}  // namespace apame
+}  // namespace panel

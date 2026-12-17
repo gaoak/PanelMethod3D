@@ -8,7 +8,7 @@
 #include "mesh.hpp"
 #include "panelSolver.hpp"
 
-namespace apame {
+namespace panel {
 
 namespace {
 
@@ -33,7 +33,7 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
         return false;
     }
 
-    out << "TITLE = \"APAME boundary potential\"\n";
+    out << "TITLE = \"PanelMethod3D boundary potential\"\n";
     out << "VARIABLES = \"X\", \"Y\", \"Z\", \"Phi_Tx\", \"Phi_Ty\", "
            "\"Phi_Tz\", \"Phi_Rx\", \"Phi_Ry\", \"Phi_Rz\", \"Normal_X\", "
            "\"Normal_Y\", \"Normal_Z\"\n";
@@ -97,4 +97,4 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
     return true;
 }
 
-}  // namespace apame
+}  // namespace panel

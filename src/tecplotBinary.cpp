@@ -9,7 +9,7 @@
 
 #include "logger.hpp"
 
-namespace apame {
+namespace panel {
 
 namespace {
 
@@ -165,4 +165,4 @@ bool TecplotFieldWriter::write(const std::string& outputName,
     return true;
 }
 
-}  // namespace apame
+}  // namespace panel

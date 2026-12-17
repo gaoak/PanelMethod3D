@@ -7,7 +7,7 @@
 #include "panel.hpp"
 #include "types.hpp"
 
-namespace apame {
+namespace panel {
 
 class Logger;
 
@@ -28,4 +28,4 @@ private:
     std::vector<std::unique_ptr<Panel>> panelList;
 };
 
-}  // namespace apame
+}  // namespace panel

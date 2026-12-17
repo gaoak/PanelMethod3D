@@ -3,7 +3,7 @@ set -e
 
 case "${PRECISION:-double}" in
     single)
-        PRECISION_DEFINE="-DAPAME_SINGLE_PRECISION"
+        PRECISION_DEFINE="-DPANEL_SINGLE_PRECISION"
         ;;
     double)
         PRECISION_DEFINE=""
@@ -15,7 +15,7 @@ case "${PRECISION:-double}" in
 esac
 
 clean() {
-    rm -f *.o *.mod ApameRun
+    rm -f *.o *.mod PanelMethod3D
     rm -f potential.dat added_mass.dat *.log
 }
 
@@ -44,11 +44,11 @@ case "${1:-build}" in
         fi
         "${CXX}" -std=c++17 -O2 ${OPENMP_FLAGS} ${PRECISION_DEFINE}         \
             ${MKL_FLAGS} ${MKL_INCLUDE}                                      \
-            src/main.cpp src/logger.cpp src/panelGeometry.cpp              \
-            src/panelInfluence.cpp src/mesh.cpp src/panelSolver.cpp        \
-            src/field.cpp src/tecplotAscii.cpp src/tecplotBinary.cpp       \
-            src/mkl.cpp                                                    \
-            -o ApameRun                                                      \
+            src/main.cpp src/logger.cpp src/panelGeometry.cpp \
+            src/panelInfluence.cpp src/mesh.cpp src/panelSolver.cpp \
+            src/field.cpp src/tecplotAscii.cpp src/tecplotBinary.cpp \
+            src/mkl.cpp \
+            -o PanelMethod3D \
             -Wl,--disable-new-dtags ${RPATH_FLAGS}
         ;;
 esac

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace apame {
+namespace panel {
 
 namespace {
 
@@ -214,4 +214,4 @@ void QuadPanel::influence(const Vec3& evaluationPoint, Real& doublet,
     source = -(b1 + b2 + b3 + b4) * fourPi - cpz * doublet;
 }
 
-}  // namespace apame
+}  // namespace panel

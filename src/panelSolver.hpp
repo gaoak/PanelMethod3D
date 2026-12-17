@@ -6,7 +6,7 @@
 #include "mesh.hpp"
 #include "types.hpp"
 
-namespace apame {
+namespace panel {
 
 class Logger;
 
@@ -41,4 +41,4 @@ private:
     std::array<std::array<Real, dofCount>, dofCount> addedMassMatrix{};
 };
 
-}  // namespace apame
+}  // namespace panel

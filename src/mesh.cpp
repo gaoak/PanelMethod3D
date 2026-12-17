@@ -8,7 +8,7 @@
 
 #include "logger.hpp"
 
-namespace apame {
+namespace panel {
 
 namespace {
 
@@ -225,4 +225,4 @@ bool Mesh::buildGeometry(Logger& logger) {
     return true;
 }
 
-}  // namespace apame
+}  // namespace panel

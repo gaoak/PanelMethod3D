@@ -1,6 +1,6 @@
-# ApameSolver 使用说明
+# PanelMethod3D 使用说明
 
-ApameSolver 是一个采用三维面元法求解刚体势流问题的 C++ 程序。当前版本专注于以下功能：
+PanelMethod3D 是一个采用三维面元法求解刚体势流问题的 C++ 程序。当前版本专注于以下功能：
 
 - 计算刚体六个单位自由度对应的边界速度势；
 - 计算六自由度附加质量矩阵；
@@ -60,7 +60,7 @@ bash build.sh
 生成可执行文件：
 
 ```text
-ApameRun
+PanelMethod3D
 ```
 
 ### 3.2 单精度
@@ -125,7 +125,7 @@ Inward surface orientation detected; reversing panels in memory...
 命令格式为：
 
 ```text
-ApameRun <网格文件名，不带.msh> [场块0的9个参数] [场块1的9个参数] ...
+PanelMethod3D <网格文件名，不带.msh> [场块0的9个参数] [场块1的9个参数] ...
 ```
 
 每个空间场块由9个浮点数定义：
@@ -149,7 +149,7 @@ n = nint((max-min)/d) + 1
 ### 5.1 不计算空间场：0个场块
 
 ```bash
-./ApameRun data/meshSphere
+./PanelMethod3D data/meshSphere
 ```
 
 此时计算边界势函数和附加质量，但不生成空间场文件。
@@ -157,7 +157,7 @@ n = nint((max-min)/d) + 1
 ### 5.2 计算一个空间场块
 
 ```bash
-./ApameRun data/meshSphere \
+./PanelMethod3D data/meshSphere \
     -5 0.5 5 \
     -5 0.5 5 \
     -5 0.5 5
@@ -172,7 +172,7 @@ field_potential0.plt
 ### 5.3 计算多个空间场块
 
 ```bash
-./ApameRun data/meshSphere \
+./PanelMethod3D data/meshSphere \
     -5 0.5 5  -5 0.5 5  -5 0.5 5 \
     -2 0.1 2  -2 0.1 2  -2 0.1 2
 ```
@@ -197,7 +197,7 @@ OMP_NUM_THREADS=8 \
 MKL_NUM_THREADS=8 \
 OMP_PLACES=cores \
 OMP_PROC_BIND=close \
-./ApameRun data/meshSphere \
+./PanelMethod3D data/meshSphere \
     -5 0.5 5  -5 0.5 5  -5 0.5 5
 ```
 

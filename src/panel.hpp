@@ -5,7 +5,7 @@
 
 #include "types.hpp"
 
-namespace apame {
+namespace panel {
 
 // Geometric and potential-flow description of one constant-strength panel.
 // Node indices are 1-based, as in the input MSH mesh.
@@ -85,4 +85,4 @@ private:
     Real sideLength[4] = {};
 };
 
-}  // namespace apame
+}  // namespace panel

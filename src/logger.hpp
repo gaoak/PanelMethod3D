@@ -3,7 +3,7 @@
 #include <fstream>
 #include <string>
 
-namespace apame {
+namespace panel {
 
 // Mirrors the original func_message(): messages go to stdout and to the
 // per-run log file, each prefixed with one space.
@@ -22,4 +22,4 @@ private:
     std::ofstream logFile;
 };
 
-}  // namespace apame
+}  // namespace panel

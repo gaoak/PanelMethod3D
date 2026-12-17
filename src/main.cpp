@@ -14,7 +14,7 @@
 #include "tecplot.hpp"
 #include "types.hpp"
 
-using namespace apame;
+using namespace panel;
 
 namespace {
 
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
     const std::string meshStem = (argc >= 2) ? std::string(argv[1]) : "";
     if (meshStem.empty() || argumentCount < 1 ||
         ((argumentCount - 1) % 9) != 0) {
-        std::cout << "Usage: ApameRun <mesh-name-without-.msh> "
+        std::cout << "Usage: PanelMethod3D <mesh-name-without-.msh> "
                      "[xmin dx xmax ymin dy ymax zmin dz zmax]...\n";
         return 1;
     }

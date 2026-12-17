@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare one APAME run against a stored reference result.
+"""Compare one solver run against a stored reference result.
 
 Usage:
     compare.py <case-name> <current-output-dir> <reference-dir>

@@ -6,9 +6,9 @@
 #   bash tests/run_tests.sh [--update] [case ...]
 #
 # Cases: sphere, torus, wing (default: all three).
-# The solver must be built separately (bash build.sh).  Set APAME_BIN to use
+# The solver must be built separately (bash build.sh).  Set PANEL_BIN to use
 # an executable outside the repository root, for example
-#   APAME_BIN=/path/to/ApameRun bash tests/run_tests.sh sphere
+#   PANEL_BIN=/path/to/PanelMethod3D bash tests/run_tests.sh sphere
 #
 # --update runs the cases and overwrites tests/reference/<case> with the new
 # results instead of comparing.  Only use it after verifying an intentional
@@ -39,16 +39,16 @@ if [ "${#cases[@]}" -eq 0 ]; then
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-solver="${APAME_BIN:-$repo_root/ApameRun}"
+solver="${PANEL_BIN:-$repo_root/PanelMethod3D}"
 if [ ! -x "$solver" ]; then
     echo "ERROR: solver executable not found: $solver" >&2
-    echo "Build it first (load oneAPI, then run 'bash build.sh') or set APAME_BIN." >&2
+    echo "Build it first (load oneAPI, then run 'bash build.sh') or set PANEL_BIN." >&2
     exit 2
 fi
 solver="$(cd "$(dirname "$solver")" && pwd)/$(basename "$solver")"
 
-rtol="${APAME_TEST_RTOL:-1e-8}"
-atol="${APAME_TEST_ATOL:-1e-10}"
+rtol="${PANEL_TEST_RTOL:-1e-8}"
+atol="${PANEL_TEST_ATOL:-1e-10}"
 
 failures=0
 for case_name in "${cases[@]}"; do

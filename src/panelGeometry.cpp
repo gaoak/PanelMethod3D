@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace apame {
+namespace panel {
 
 namespace {
 
@@ -178,4 +178,4 @@ bool QuadPanel::buildGeometry(const std::vector<Vec3>& nodes,
     return true;
 }
 
-}  // namespace apame
+}  // namespace panel

@@ -4,11 +4,11 @@
 #include <mkl_cblas.h>
 #include <mkl_lapacke.h>
 
-namespace apame {
+namespace panel {
 
 void solveLinearSystem(int n, int nrhs, Real* a, int lda, int* ipiv, Real* b,
                        int ldb, int& info) {
-#ifdef APAME_SINGLE_PRECISION
+#ifdef PANEL_SINGLE_PRECISION
     info = static_cast<int>(
         LAPACKE_sgesv(LAPACK_COL_MAJOR, n, nrhs, a, lda, ipiv, b, ldb));
 #else
@@ -22,7 +22,7 @@ void matrixMultiply(char transA, char transB, int m, int n, int k, Real alpha,
                     Real* c, int ldc) {
     const CBLAS_TRANSPOSE ta = (transA == 'N') ? CblasNoTrans : CblasTrans;
     const CBLAS_TRANSPOSE tb = (transB == 'N') ? CblasNoTrans : CblasTrans;
-#ifdef APAME_SINGLE_PRECISION
+#ifdef PANEL_SINGLE_PRECISION
     cblas_sgemm(CblasColMajor, ta, tb, m, n, k, alpha, a, lda, b, ldb, beta, c,
                 ldc);
 #else
@@ -31,4 +31,4 @@ void matrixMultiply(char transA, char transB, int m, int n, int k, Real alpha,
 #endif
 }
 
-}  // namespace apame
+}  // namespace panel

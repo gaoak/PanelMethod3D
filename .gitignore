@@ -3,7 +3,7 @@
 *.mod
 *.o
 *.log
-ApameRun
+PanelMethod3D
 
 # Regression-test working outputs and stored baselines
 tests/work/

@@ -1,7 +1,7 @@
 #pragma once
 
 #if __cplusplus < 201703L
-#error "ApameSolver requires C++17 or later"
+#error "PanelMethod3D requires C++17 or later"
 #endif
 
 #include <algorithm>
@@ -9,13 +9,13 @@
 #include <cstdint>
 #include <limits>
 
-#ifdef APAME_SINGLE_PRECISION
+#ifdef PANEL_SINGLE_PRECISION
 using Real = float;
 #else
 using Real = double;
 #endif
 
-namespace apame {
+namespace panel {
 
 constexpr int dofCount = 6;
 
@@ -81,4 +81,4 @@ struct FieldBlock {
     Real zMax = 0;
 };
 
-}  // namespace apame
+}  // namespace panel

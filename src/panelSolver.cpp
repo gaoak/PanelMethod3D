@@ -5,7 +5,7 @@
 #include "logger.hpp"
 #include "mkl.hpp"
 
-namespace apame {
+namespace panel {
 
 PanelSolver::PanelSolver(const Mesh& meshData, Logger& loggerData)
     : mesh(meshData), logger(loggerData) {}
@@ -110,7 +110,7 @@ bool PanelSolver::solve() {
         return false;
     }
 
-    // APAME's doublet unknown has the opposite sign to the physical potential.
+    // The doublet unknown has the opposite sign to the physical potential.
     for (std::size_t index = 0; index < rhs.size(); ++index) {
         potentialValues[index] = -rhs[index];
     }
@@ -150,4 +150,4 @@ void PanelSolver::computeAddedMass() {
     }
 }
 
-}  // namespace apame
+}  // namespace panel
