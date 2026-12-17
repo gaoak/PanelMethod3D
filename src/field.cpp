@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iomanip>
 #include <limits>
 #include <new>
+#include <sstream>
 #include <vector>
 
 #include "logger.hpp"
@@ -57,15 +59,15 @@ bool FieldPotential::computeAndWrite(const std::string& outputName, const Mesh& 
         return false;
     }
 
+    const std::int64_t maximumCount = std::numeric_limits<std::int64_t>::max();
+    if (static_cast<std::int64_t>(xCount) > maximumCount / static_cast<std::int64_t>(yCount)) {
+        logger.message("ERROR: Field grid is too large");
+        return false;
+    }
     const std::int64_t planeCount =
         static_cast<std::int64_t>(xCount) * static_cast<std::int64_t>(yCount);
-    const std::int64_t pointCount = planeCount * static_cast<std::int64_t>(zCount);
-
-    std::vector<Real> fieldPhi;
-    try {
-        fieldPhi.assign(static_cast<std::size_t>(pointCount) * dofCount, Real(0));
-    } catch (const std::bad_alloc&) {
-        logger.message("ERROR: Cannot allocate field-potential arrays");
+    if (planeCount > maximumCount / static_cast<std::int64_t>(zCount)) {
+        logger.message("ERROR: Field grid is too large");
         return false;
     }
 
@@ -73,37 +75,71 @@ bool FieldPotential::computeAndWrite(const std::string& outputName, const Mesh& 
     const std::vector<Real>& sigma = solver.boundarySourceStrengths();
     const std::vector<Real>& potential = solver.potential();
 
-#pragma omp parallel for schedule(static)
-    for (std::int64_t pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
-        const std::int64_t zIndex = pointIndex / planeCount;
-        const std::int64_t remainder = pointIndex % planeCount;
-        const std::int64_t yIndex = remainder / xCount;
-        const std::int64_t xIndex = remainder % xCount;
-        const Real fieldX = block.xMin + static_cast<Real>(xIndex) * block.dx;
-        const Real fieldY = block.yMin + static_cast<Real>(yIndex) * block.dy;
-        const Real fieldZ = block.zMin + static_cast<Real>(zIndex) * block.dz;
-        const Vec3 point{fieldX, fieldY, fieldZ};
+    std::vector<Real> planePhi;
+    try {
+        planePhi.assign(static_cast<std::size_t>(planeCount) * dofCount, Real(0));
+    } catch (const std::bad_alloc&) {
+        logger.message("ERROR: Cannot allocate field-potential arrays");
+        return false;
+    }
 
-        Real values[dofCount] = {};
-        for (int panel = 0; panel < panelCount; ++panel) {
-            Real doublet = 0;
-            Real source = 0;
-            mesh.panel(panel).influence(point, doublet, source);
+    TecplotFieldWriter writer(outputName, xCount, yCount, zCount, block, logger);
+    if (!writer.begin()) {
+        return false;
+    }
+
+    for (int zIndex = 0; zIndex < zCount; ++zIndex) {
+        const Real fieldZ = block.zMin + static_cast<Real>(zIndex) * block.dz;
+#pragma omp parallel for schedule(guided)
+        for (std::int64_t planeIndex = 0; planeIndex < planeCount; ++planeIndex) {
+            const std::int64_t yIndex = planeIndex / static_cast<std::int64_t>(xCount);
+            const std::int64_t xIndex = planeIndex % static_cast<std::int64_t>(xCount);
+            const Real fieldX = block.xMin + static_cast<Real>(xIndex) * block.dx;
+            const Real fieldY = block.yMin + static_cast<Real>(yIndex) * block.dy;
+            const Vec3 point{fieldX, fieldY, fieldZ};
+
+            Real values[dofCount] = {};
+            for (int panel = 0; panel < panelCount; ++panel) {
+                Real doublet = 0;
+                Real source = 0;
+                mesh.influence(panel, point, doublet, source);
+                for (int dof = 0; dof < dofCount; ++dof) {
+                    const std::size_t index = static_cast<std::size_t>(dof) * panelCount + panel;
+                    values[dof] = values[dof] + doublet * potential[index];
+                    values[dof] = values[dof] + source * sigma[index];
+                }
+            }
             for (int dof = 0; dof < dofCount; ++dof) {
-                const std::size_t index = static_cast<std::size_t>(dof) * panelCount + panel;
-                values[dof] = values[dof] + doublet * potential[index];
-                values[dof] = values[dof] + source * sigma[index];
+                planePhi[static_cast<std::size_t>(dof) * static_cast<std::size_t>(planeCount) +
+                         static_cast<std::size_t>(planeIndex)] = values[dof];
             }
         }
+
         for (int dof = 0; dof < dofCount; ++dof) {
-            const std::size_t index =
-                static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount) +
-                static_cast<std::size_t>(pointIndex);
-            fieldPhi[index] = values[dof];
+            const std::size_t offset =
+                static_cast<std::size_t>(dof) * static_cast<std::size_t>(planeCount);
+            for (std::int64_t planeIndex = 0; planeIndex < planeCount; ++planeIndex) {
+                if (!std::isfinite(planePhi[offset + static_cast<std::size_t>(planeIndex)])) {
+                    const std::int64_t xIndex = planeIndex % static_cast<std::int64_t>(xCount);
+                    const std::int64_t yIndex = planeIndex / static_cast<std::int64_t>(xCount);
+                    const Real fieldX = block.xMin + static_cast<Real>(xIndex) * block.dx;
+                    const Real fieldY = block.yMin + static_cast<Real>(yIndex) * block.dy;
+                    std::ostringstream message;
+                    message << std::scientific << std::setprecision(9)
+                            << "ERROR: Non-finite field potential at point (" << fieldX << ", "
+                            << fieldY << ", " << fieldZ << ")";
+                    logger.message(message.str());
+                    return false;
+                }
+            }
+        }
+
+        if (!writer.writePlane(zIndex, planePhi)) {
+            return false;
         }
     }
 
-    return TecplotFieldWriter::write(outputName, fieldPhi, xCount, yCount, zCount, block, logger);
+    return writer.finish();
 }
 
 } // namespace panel

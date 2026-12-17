@@ -66,7 +66,7 @@ for case_name in "${cases[@]}"; do
         wing)
             mesh="meshWing"
             field_args=(2 1 4 -1 1 1 -1 1 1)
-            echo "NOTE: the wing case has 31424 panels; the dense influence matrices need roughly 16 GiB of memory." >&2
+            echo "NOTE: the wing case has 31424 panels; the dense doublet influence matrix needs roughly 8 GiB of memory." >&2
             ;;
     esac
 

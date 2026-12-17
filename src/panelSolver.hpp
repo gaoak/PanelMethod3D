@@ -16,8 +16,13 @@ class PanelSolver {
 public:
     PanelSolver(const Mesh& meshData, Logger& loggerData);
 
+    // Computes the six rigid-body boundary source strengths and prepares the
+    // right-hand side buffer.
+    bool prepareBoundaryConditions();
+
+    // Assembles the doublet influence matrix and accumulates the six
+    // right-hand sides on the fly (the source influence matrix is not stored).
     bool buildInfluence();
-    bool buildRightHandSide();
     bool solve();
     void computeAddedMass();
 
@@ -34,7 +39,6 @@ private:
     const Mesh& mesh;
     Logger& logger;
     std::vector<Real> doubletMatrix;
-    std::vector<Real> sourceMatrix;
     std::vector<Real> sourceStrengths;
     std::vector<Real> rhs;
     std::vector<Real> potentialValues;

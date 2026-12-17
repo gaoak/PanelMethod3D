@@ -56,8 +56,8 @@ OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 bash tests/run_tests.sh
 不同线程数只会带来末位舍入差异，应在下面给出的容差范围内。
 
 运行结果写入 `tests/work/<case>/`（已被 `.gitignore` 忽略），包含求解器输出和
-`stdout.txt`。`wing` 算例的稠密影响矩阵约为两个 31424×31424 双精度矩阵，
-峰值内存约 16 GiB，需要较长时间。
+`stdout.txt`。`wing` 算例需要保存一个 31424×31424 的双精度偶极影响矩阵，峰值内存约 8 GiB，
+需要较长时间。
 
 ## 比较内容与容差
 

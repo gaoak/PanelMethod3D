@@ -1,6 +1,7 @@
 #include "panel.hpp"
 
 #include <cmath>
+#include <limits>
 
 namespace panel {
 
@@ -8,7 +9,11 @@ namespace {
 
 // One edge contribution to the source influence (Hess-Smith formula).
 Real edgeSourceTerm(Real cpxA, Real cpyA, Real xAB, Real yAB, Real rA, Real rB, Real side) {
-    return (cpxA * yAB - cpyA * xAB) / side * std::log((rA + rB + side) / (rA + rB - side));
+    const Real denominator = rA + rB - side;
+    if (!(denominator > Real(0))) {
+        return std::numeric_limits<Real>::infinity();
+    }
+    return (cpxA * yAB - cpyA * xAB) / side * std::log1p(Real(2) * side / denominator);
 }
 
 } // namespace
@@ -22,8 +27,9 @@ void TrianglePanel::influence(const Vec3& evaluationPoint, Real& doublet, Real& 
     const Real rad = cpx * cpx + cpy * cpy + cpz * cpz;
 
     if (rad > ffSquared) {
-        doublet = fourPi * panelArea * cpz * std::pow(rad, Real(-1.5));
-        source = fourPi * panelArea / std::sqrt(rad);
+        const Real invRad = Real(1) / std::sqrt(rad);
+        doublet = fourPi * panelArea * cpz * invRad * invRad * invRad;
+        source = fourPi * panelArea * invRad;
         return;
     }
 
@@ -107,8 +113,9 @@ void QuadPanel::influence(const Vec3& evaluationPoint, Real& doublet, Real& sour
     const Real rad = cpx * cpx + cpy * cpy + cpz * cpz;
 
     if (rad > ffSquared) {
-        doublet = fourPi * panelArea * cpz * std::pow(rad, Real(-1.5));
-        source = fourPi * panelArea / std::sqrt(rad);
+        const Real invRad = Real(1) / std::sqrt(rad);
+        doublet = fourPi * panelArea * cpz * invRad * invRad * invRad;
+        source = fourPi * panelArea * invRad;
         return;
     }
 

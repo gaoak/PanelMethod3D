@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <fstream>
+#include <limits>
 #include <new>
 #include <string>
 #include <vector>
@@ -34,22 +35,28 @@ void writeBinaryString(std::ofstream& out, const std::string& text) {
 
 } // namespace
 
-bool TecplotFieldWriter::write(const std::string& outputName, const std::vector<Real>& fieldPhi,
-                               int xCount, int yCount, int zCount, const FieldBlock& block,
-                               Logger& logger) {
-    const std::int64_t planeCount =
-        static_cast<std::int64_t>(xCount) * static_cast<std::int64_t>(yCount);
-    const std::int64_t pointCount = planeCount * static_cast<std::int64_t>(zCount);
+TecplotFieldWriter::TecplotFieldWriter(const std::string& outputNameData, int xCountData,
+                                       int yCountData, int zCountData, const FieldBlock& blockData,
+                                       Logger& loggerData)
+    : outputName(outputNameData), logger(loggerData), xCount(xCountData), yCount(yCountData),
+      zCount(zCountData), block(blockData),
+      planeCount(static_cast<std::int64_t>(xCountData) * static_cast<std::int64_t>(yCountData)),
+      pointCount(planeCount * static_cast<std::int64_t>(zCountData)) {
+    minimums.fill(std::numeric_limits<Real>::infinity());
+    maximums.fill(-std::numeric_limits<Real>::infinity());
+}
 
-    std::vector<Real> outputValues;
+bool TecplotFieldWriter::begin() {
+    const std::int64_t planeBytes = planeCount * static_cast<std::int64_t>(sizeof(Real));
+    std::vector<Real> coordinatePlane;
     try {
-        outputValues.resize(static_cast<std::size_t>(pointCount));
+        coordinatePlane.resize(static_cast<std::size_t>(planeCount));
     } catch (const std::bad_alloc&) {
         logger.message("ERROR: Cannot allocate Tecplot output buffer");
         return false;
     }
 
-    std::ofstream out(outputName, std::ios::out | std::ios::binary | std::ios::trunc);
+    out.open(outputName, std::ios::out | std::ios::binary | std::ios::trunc);
     if (!out.is_open()) {
         logger.message("ERROR: Cannot open " + outputName);
         return false;
@@ -92,64 +99,113 @@ bool TecplotFieldWriter::write(const std::string& outputName, const std::vector<
     writeInt32(out, 0);
     writeInt32(out, -1);
 
+    rangeOffset = static_cast<std::streamoff>(out.tellp());
+    for (int index = 0; index < 18; ++index) {
+        writeFloat64(out, 0.0);
+    }
+    const std::int64_t dataStart =
+        static_cast<std::int64_t>(rangeOffset) + 18 * static_cast<std::int64_t>(sizeof(double));
+    potentialDataStart = dataStart + 3 * pointCount * static_cast<std::int64_t>(sizeof(Real));
+
+    for (int variable = 0; variable < 3; ++variable) {
+        for (int zIndex = 0; zIndex < zCount; ++zIndex) {
+            for (std::int64_t yIndex = 0; yIndex < yCount; ++yIndex) {
+                for (std::int64_t xIndex = 0; xIndex < xCount; ++xIndex) {
+                    const std::int64_t planeIndex = yIndex * xCount + xIndex;
+                    if (variable == 0) {
+                        coordinatePlane[static_cast<std::size_t>(planeIndex)] =
+                            block.xMin + static_cast<Real>(xIndex) * block.dx;
+                    } else if (variable == 1) {
+                        coordinatePlane[static_cast<std::size_t>(planeIndex)] =
+                            block.yMin + static_cast<Real>(yIndex) * block.dy;
+                    } else {
+                        coordinatePlane[static_cast<std::size_t>(planeIndex)] =
+                            block.zMin + static_cast<Real>(zIndex) * block.dz;
+                    }
+                }
+            }
+            out.write(reinterpret_cast<const char*>(coordinatePlane.data()),
+                      static_cast<std::streamsize>(planeBytes));
+        }
+    }
+
+    if (!out.good()) {
+        logger.message("ERROR: Cannot write " + outputName);
+        failed = true;
+        return false;
+    }
+    begun = true;
+    return true;
+}
+
+bool TecplotFieldWriter::writePlane(int zIndex, const std::vector<Real>& planePhi) {
+    if (!begun || failed || zIndex < 0 || zIndex >= zCount ||
+        planePhi.size() !=
+            static_cast<std::size_t>(dofCount) * static_cast<std::size_t>(planeCount)) {
+        logger.message("ERROR: Invalid field plane write request");
+        failed = true;
+        return false;
+    }
+
+    const std::int64_t planeBytes = planeCount * static_cast<std::int64_t>(sizeof(Real));
+    for (int dof = 0; dof < dofCount; ++dof) {
+        const std::size_t offset =
+            static_cast<std::size_t>(dof) * static_cast<std::size_t>(planeCount);
+        for (std::int64_t point = 0; point < planeCount; ++point) {
+            const Real value = planePhi[offset + static_cast<std::size_t>(point)];
+            if (value < minimums[dof]) {
+                minimums[dof] = value;
+            }
+            if (value > maximums[dof]) {
+                maximums[dof] = value;
+            }
+        }
+    }
+
+    for (int dof = 0; dof < dofCount; ++dof) {
+        const std::int64_t offset =
+            potentialDataStart +
+            static_cast<std::int64_t>(dof) * pointCount * static_cast<std::int64_t>(sizeof(Real)) +
+            static_cast<std::int64_t>(zIndex) * planeBytes;
+        out.seekp(static_cast<std::streamoff>(offset));
+        const Real* values =
+            planePhi.data() + static_cast<std::size_t>(dof) * static_cast<std::size_t>(planeCount);
+        out.write(reinterpret_cast<const char*>(values), static_cast<std::streamsize>(planeBytes));
+    }
+
+    if (!out.good()) {
+        logger.message("ERROR: Cannot write " + outputName);
+        failed = true;
+        return false;
+    }
+    return true;
+}
+
+bool TecplotFieldWriter::finish() {
+    if (!begun || failed) {
+        return false;
+    }
+    out.seekp(rangeOffset);
     writeFloat64(out, static_cast<double>(block.xMin));
     writeFloat64(out, static_cast<double>(block.xMin + static_cast<Real>(xCount - 1) * block.dx));
     writeFloat64(out, static_cast<double>(block.yMin));
     writeFloat64(out, static_cast<double>(block.yMin + static_cast<Real>(yCount - 1) * block.dy));
     writeFloat64(out, static_cast<double>(block.zMin));
     writeFloat64(out, static_cast<double>(block.zMin + static_cast<Real>(zCount - 1) * block.dz));
-
     for (int dof = 0; dof < dofCount; ++dof) {
-        const std::size_t offset =
-            static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount);
-        Real minimum = fieldPhi[offset];
-        Real maximum = fieldPhi[offset];
-        for (std::int64_t point = 1; point < pointCount; ++point) {
-            const Real value = fieldPhi[offset + static_cast<std::size_t>(point)];
-            if (value < minimum) {
-                minimum = value;
-            }
-            if (value > maximum) {
-                maximum = value;
-            }
-        }
-        writeFloat64(out, static_cast<double>(minimum));
-        writeFloat64(out, static_cast<double>(maximum));
+        writeFloat64(out, static_cast<double>(minimums[dof]));
+        writeFloat64(out, static_cast<double>(maximums[dof]));
     }
 
-    for (int variable = 0; variable < 3; ++variable) {
-        for (std::int64_t pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
-            const std::int64_t zIndex = pointIndex / planeCount;
-            const std::int64_t remainder = pointIndex % planeCount;
-            const std::int64_t yIndex = remainder / xCount;
-            const std::int64_t xIndex = remainder % xCount;
-            if (variable == 0) {
-                outputValues[static_cast<std::size_t>(pointIndex)] =
-                    block.xMin + static_cast<Real>(xIndex) * block.dx;
-            } else if (variable == 1) {
-                outputValues[static_cast<std::size_t>(pointIndex)] =
-                    block.yMin + static_cast<Real>(yIndex) * block.dy;
-            } else {
-                outputValues[static_cast<std::size_t>(pointIndex)] =
-                    block.zMin + static_cast<Real>(zIndex) * block.dz;
-            }
-        }
-        out.write(
-            reinterpret_cast<const char*>(outputValues.data()),
-            static_cast<std::streamsize>(static_cast<std::size_t>(pointCount) * sizeof(Real)));
+    if (!out.good()) {
+        logger.message("ERROR: Cannot finish " + outputName);
+        failed = true;
+        return false;
     }
-
-    for (int dof = 0; dof < dofCount; ++dof) {
-        const Real* pointer =
-            fieldPhi.data() + static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount);
-        out.write(
-            reinterpret_cast<const char*>(pointer),
-            static_cast<std::streamsize>(static_cast<std::size_t>(pointCount) * sizeof(Real)));
-    }
-
     out.close();
     if (out.fail()) {
         logger.message("ERROR: Cannot finish " + outputName);
+        failed = true;
         return false;
     }
     return true;

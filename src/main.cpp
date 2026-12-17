@@ -39,9 +39,12 @@ bool parseRealArgument(const std::string& text, Real& value) {
     return true;
 }
 
-void writeAddedMass(const std::string& outputName,
+bool writeAddedMass(const std::string& outputName,
                     const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
     std::ofstream out(outputName, std::ios::out | std::ios::trunc);
+    if (!out.is_open()) {
+        return false;
+    }
     out << "# Rows/columns: Tx Ty Tz Rx Ry Rz\n";
     out << std::scientific << std::setprecision(15);
     for (int row = 0; row < dofCount; ++row) {
@@ -50,6 +53,8 @@ void writeAddedMass(const std::string& outputName,
         }
         out << '\n';
     }
+    out.flush();
+    return out.good();
 }
 
 void printMatrix(const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
@@ -112,13 +117,13 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    logger.message("Calculating source and doublet influences...");
-    if (!solver.buildInfluence()) {
+    logger.message("Building six rigid-body boundary conditions...");
+    if (!solver.prepareBoundaryConditions()) {
         return 1;
     }
 
-    logger.message("Building six rigid-body boundary conditions...");
-    if (!solver.buildRightHandSide()) {
+    logger.message("Calculating source and doublet influences...");
+    if (!solver.buildInfluence()) {
         return 1;
     }
 
@@ -147,7 +152,10 @@ int main(int argc, char** argv) {
         }
     }
 
-    writeAddedMass("added_mass.dat", solver.addedMass());
+    if (!writeAddedMass("added_mass.dat", solver.addedMass())) {
+        logger.message("ERROR: Cannot write added_mass.dat");
+        return 1;
+    }
 
     std::cout << "\nAdded-mass matrix:\n";
     printMatrix(solver.addedMass());

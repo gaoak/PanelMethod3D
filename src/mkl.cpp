@@ -1,27 +1,34 @@
 #include "mkl.hpp"
 
 #include <mkl.h>
-#include <mkl_cblas.h>
 #include <mkl_lapacke.h>
 
 namespace panel {
 
-void solveLinearSystem(int n, int nrhs, Real* a, int lda, int* ipiv, Real* b, int ldb, int& info) {
+void factorizeMatrix(int n, Real* a, int lda, int* ipiv, int& info) {
 #ifdef PANEL_SINGLE_PRECISION
-    info = static_cast<int>(LAPACKE_sgesv(LAPACK_COL_MAJOR, n, nrhs, a, lda, ipiv, b, ldb));
+    info = static_cast<int>(LAPACKE_sgetrf(LAPACK_COL_MAJOR, n, n, a, lda, ipiv));
 #else
-    info = static_cast<int>(LAPACKE_dgesv(LAPACK_COL_MAJOR, n, nrhs, a, lda, ipiv, b, ldb));
+    info = static_cast<int>(LAPACKE_dgetrf(LAPACK_COL_MAJOR, n, n, a, lda, ipiv));
 #endif
 }
 
-void matrixMultiply(char transA, char transB, int m, int n, int k, Real alpha, const Real* a,
-                    int lda, const Real* b, int ldb, Real beta, Real* c, int ldc) {
-    const CBLAS_TRANSPOSE ta = (transA == 'N') ? CblasNoTrans : CblasTrans;
-    const CBLAS_TRANSPOSE tb = (transB == 'N') ? CblasNoTrans : CblasTrans;
+Real reciprocalConditionEstimate(int n, const Real* a, int lda, Real anorm, int& info) {
+    Real rcond = 0;
 #ifdef PANEL_SINGLE_PRECISION
-    cblas_sgemm(CblasColMajor, ta, tb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+    info = static_cast<int>(LAPACKE_sgecon(LAPACK_COL_MAJOR, '1', n, a, lda, anorm, &rcond));
 #else
-    cblas_dgemm(CblasColMajor, ta, tb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+    info = static_cast<int>(LAPACKE_dgecon(LAPACK_COL_MAJOR, '1', n, a, lda, anorm, &rcond));
+#endif
+    return rcond;
+}
+
+void solveFactoredSystem(int n, int nrhs, const Real* a, int lda, int* ipiv, Real* b, int ldb,
+                         int& info) {
+#ifdef PANEL_SINGLE_PRECISION
+    info = static_cast<int>(LAPACKE_sgetrs(LAPACK_COL_MAJOR, 'N', n, nrhs, a, lda, ipiv, b, ldb));
+#else
+    info = static_cast<int>(LAPACKE_dgetrs(LAPACK_COL_MAJOR, 'N', n, nrhs, a, lda, ipiv, b, ldb));
 #endif
 }
 

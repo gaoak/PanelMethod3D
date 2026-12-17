@@ -42,7 +42,7 @@ protected:
     Vec3 collocation{};
 };
 
-class TrianglePanel : public Panel {
+class TrianglePanel final : public Panel {
 public:
     TrianglePanel(int node1, int node2, int node3) : Panel(node1, node2, node3, 0) {}
 
@@ -58,7 +58,7 @@ private:
     Real sideLength[3] = {};
 };
 
-class QuadPanel : public Panel {
+class QuadPanel final : public Panel {
 public:
     QuadPanel(int node1, int node2, int node3, int node4) : Panel(node1, node2, node3, node4) {}
 
