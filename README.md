@@ -305,13 +305,13 @@ bash tests/test_laplace_solver.sh
 
 每个脚本都会依次演示：
 
-1. 用 CMake 配置并编译工程；
+1. 用 `mkdir build`、`cd build`、`cmake -DPRECISION=double ..`、`make` 编译工程；
 2. 用 `MeshPreprocess` 指定外部点、修复 `data/meshSphere.msh` 到测试目录；
-3. 分别运行 `AddedMassSolver` 或 `LaplaceSolver`；
-4. 检查求解器日志中不再出现方向修复/绕序警告，并与 `tests/reference/sphere` 基线比较结果。
+3. 进入测试目录运行 `AddedMassSolver` 或 `LaplaceSolver`；
+4. 用 `tests/compare.py` 或 `tests/compare_laplace.py` 与 `tests/reference/sphere` 基线比较结果。
 
-脚本默认编译到 `build/`，可以用环境变量 `BUILD_DIR`、`BUILD_JOBS` 修改；加 `--no-build`
-可以跳过编译，直接使用已有构建结果。详细说明见 `tests/README.md`。
+脚本在仓库根目录运行，里面就是普通的 `cd`、`cmake`、`make` 和求解器命令，可以直接复制出来
+逐行执行或按自己的需要修改。详细说明见 `tests/README.md`。
 
 ## 6. OpenMP 并行
 

@@ -76,27 +76,36 @@ bash tests/test_added_mass_solver.sh
 bash tests/test_laplace_solver.sh
 ```
 
-每个脚本默认先执行：
+每个脚本在仓库根目录运行，内部就是普通的构建和运行命令：
 
 ```bash
-cmake -S . -B build -DPRECISION=double
-cmake --build build
+mkdir -p build
+cd build
+cmake -DPRECISION=double ..
+make
+cd ..
+
+rm -rf tests/work/added_mass_workflow
+mkdir -p tests/work/added_mass_workflow
+./build/MeshPreprocess data/meshSphere.msh 0 0 10 -o tests/work/added_mass_workflow/mesh.msh
+
+cd tests/work/added_mass_workflow
+../../../build/AddedMassSolver mesh 2 1 4 -1 1 1 -1 1 1
+cd ../../..
+
+python3 tests/compare.py sphere tests/work/added_mass_workflow tests/reference/sphere
 ```
 
-然后：
+`test_added_mass_solver.sh` 与上面流程相同，最后用 `compare.py` 比较附加质量、边界势、
+法向量、连接关系和空间场。
 
-- `test_added_mass_solver.sh`：用 `build/MeshPreprocess` 修复 `data/meshSphere.msh`（外部点
-  `(0, 0, 10)`），修复后的网格写到 `tests/work/added_mass_workflow/mesh.msh`；运行
-  `build/AddedMassSolver`，检查日志中不再出现 `Inward surface orientation detected` 或
-  绕序警告，并用 `compare.py` 与 `tests/reference/sphere` 比较附加质量、边界势、法向量、
-  连接关系和空间场；
-- `test_laplace_solver.sh`：同样预处理网格并运行 `build/LaplaceSolver`，使用默认边界条件
-  `normal.x`；检查日志中没有方向/净通量提示，并用 `compare_laplace.py` 将结果的 `Phi`
-  与 `tests/reference/sphere` 的 `Phi_Tx` 比较（边界势和空间场均比较）。
+`test_laplace_solver.sh` 使用 `tests/work/laplace_workflow`、`build/LaplaceSolver` 和
+`compare_laplace.py`：它假设默认边界条件 `normal.x` 未被修改，将 `Phi` 与
+`tests/reference/sphere` 的 `Phi_Tx` 比较（边界势和空间场均比较）。
 
-两个脚本都不会修改 `data/` 下的原始网格。可以通过环境变量 `BUILD_DIR` 指定 CMake 构建
-目录（默认 `build/`）、`BUILD_JOBS` 指定并行编译数；加 `--no-build` 可跳过编译，直接使用
-已有构建结果。`LaplaceSolver` 的工作流测试假设默认边界条件 `normal.x` 未被修改。
+两个脚本都不会修改 `data/` 下的原始网格，结果保存在 `tests/work/`。脚本中的命令可以直接
+复制出来逐行执行，方便按自己的网格、外部点或场参数修改。`LaplaceSolver` 的工作流测试假设
+默认边界条件 `normal.x` 未被修改。
 
 ## 比较内容与容差
 
