@@ -4,3 +4,9 @@
 *.o
 *.log
 ApameRun
+
+# Regression-test working outputs and stored baselines
+tests/work/
+!tests/reference/**
+__pycache__/
+*.pyc
