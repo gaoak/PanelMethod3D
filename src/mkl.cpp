@@ -32,4 +32,8 @@ void solveFactoredSystem(int n, int nrhs, const Real* a, int lda, int* ipiv, Rea
 #endif
 }
 
+int symmetricEigenvalues(int n, double* matrix, double* eigenvalues) {
+    return LAPACKE_dsyev(LAPACK_COL_MAJOR, 'N', 'U', n, matrix, n, eigenvalues);
+}
+
 } // namespace panel

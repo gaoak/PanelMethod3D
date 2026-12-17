@@ -20,8 +20,7 @@ namespace panel {
 constexpr int dofCount = 6;
 
 // Numerical parameters fixed in the solver (formerly module_mesh globals).
-constexpr Real errorTolerance = static_cast<Real>(1.0e-7);
-constexpr Real collocationOffset = static_cast<Real>(1.0e-7);
+constexpr Real geometryTolerance = Real(32) * std::numeric_limits<Real>::epsilon();
 constexpr Real farFieldFactor = static_cast<Real>(5.0);
 constexpr Real fourPi = static_cast<Real>(0.079577471545948);
 

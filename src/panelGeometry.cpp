@@ -34,65 +34,8 @@ Real TrianglePanel::signedVolume(const std::vector<Vec3>& nodes, const Vec3& ref
 }
 
 bool TrianglePanel::buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) {
-    const Vec3 v1 = nodePosition(nodes, nodeIds[0]);
-    const Vec3 v2 = nodePosition(nodes, nodeIds[1]);
-    const Vec3 v3 = nodePosition(nodes, nodeIds[2]);
-
-    const Vec3 A = v3 - v1;
-    const Vec3 B = v3 - v2;
-    const Real aMod = norm(A);
-    const Real bMod = norm(B);
-    farField = farFieldFactor * std::max(aMod, bMod);
-
-    const Vec3 C = cross(A, B);
-    const Real cMod = norm(C);
-    panelArea = cMod / Real(2);
-    if (cMod < errorTolerance) {
-        errorMessage = "ERROR: Panel with zero surface detected";
-        return false;
-    }
-    panelNormal = C / cMod;
-
-    const Real lx = v3.x - (v1.x + v2.x) / Real(2);
-    const Real ly = v3.y - (v1.y + v2.y) / Real(2);
-    const Real lz = v3.z - (v1.z + v2.z) / Real(2);
-    const Vec3 lengthwise{lx, ly, lz};
-    const Real lMod = norm(lengthwise);
-    if (lMod < errorTolerance) {
-        errorMessage = "ERROR: Zero length lengthwise unit vector detected";
-        return false;
-    }
-    panelTangent = lengthwise / lMod;
-    panelPerpendicular = cross(panelNormal, panelTangent);
-
-    sideLength[0] = norm(v2 - v1);
-    sideLength[1] = norm(v3 - v2);
-    sideLength[2] = norm(v1 - v3);
-    const Real dsum = sideLength[0] + sideLength[1] + sideLength[2];
-    if (dsum < errorTolerance) {
-        errorMessage = "ERROR: Zero sum of panel sides detected";
-        return false;
-    }
-
-    const Vec3 c1 = (v1 + v2) / Real(2);
-    const Vec3 c2 = (v2 + v3) / Real(2);
-    const Vec3 c3 = (v3 + v1) / Real(2);
-    panelCenter = (c1 * sideLength[0] + c2 * sideLength[1] + c3 * sideLength[2]) / dsum;
-
-    const Vec3* vertices[3] = {&v1, &v2, &v3};
-    for (int index = 0; index < 3; ++index) {
-        const Vec3 local = *vertices[index] - panelCenter;
-        localX[index] = dot(local, panelTangent);
-        localY[index] = dot(local, panelPerpendicular);
-    }
-
-    collocation = panelCenter - collocationOffset * panelNormal;
-    return true;
+    return buildPolygon(nodes, errorMessage);
 }
-
-// ---------------------------------------------------------------------------
-// Quadrilateral
-// ---------------------------------------------------------------------------
 
 void QuadPanel::reverseOrientation() { std::swap(nodeIds[1], nodeIds[3]); }
 
@@ -107,63 +50,72 @@ Real QuadPanel::signedVolume(const std::vector<Vec3>& nodes, const Vec3& referen
 }
 
 bool QuadPanel::buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) {
-    const Vec3 v1 = nodePosition(nodes, nodeIds[0]);
-    const Vec3 v2 = nodePosition(nodes, nodeIds[1]);
-    const Vec3 v3 = nodePosition(nodes, nodeIds[2]);
-    const Vec3 v4 = nodePosition(nodes, nodeIds[3]);
+    return buildPolygon(nodes, errorMessage);
+}
 
-    const Vec3 A = v3 - v1;
-    const Vec3 B = v4 - v2;
-    const Real aMod = norm(A);
-    const Real bMod = norm(B);
-    farField = farFieldFactor * std::max(aMod, bMod);
-
-    const Vec3 C = cross(A, B);
-    const Real cMod = norm(C);
-    panelArea = cMod / Real(2);
-    if (cMod < errorTolerance) {
-        errorMessage = "ERROR: Panel with zero or negative surface detected";
+bool Panel::buildPolygon(const std::vector<Vec3>& nodes, std::string& errorMessage) {
+    const int count = nodeCount();
+    const Vec3 origin = nodePosition(nodes, nodeIds[0]);
+    Vec3 v[4] = {};
+    Vec3 mean{};
+    Real length = 0;
+    for (int i = 0; i < count; ++i) {
+        v[i] = nodePosition(nodes, nodeIds[i]) - origin;
+        mean = mean + v[i];
+        for (int j = 0; j < i; ++j)
+            length = std::max(length, norm(v[i] - v[j]));
+    }
+    mean = mean / Real(count);
+    farField = farFieldFactor * length;
+    const Vec3 areaVector =
+        count == 3 ? cross(v[1], v[2]) / Real(2) : cross(v[2], v[3] - v[1]) / Real(2);
+    panelArea = norm(areaVector);
+    if (!(panelArea > geometryTolerance * length * length)) {
+        errorMessage = "ERROR: Degenerate panel area";
         return false;
     }
-    panelNormal = C / cMod;
-
-    const Real lx = ((v4.x + v3.x) - (v1.x + v2.x)) / Real(2);
-    const Real ly = ((v4.y + v3.y) - (v1.y + v2.y)) / Real(2);
-    const Real lz = ((v4.z + v3.z) - (v1.z + v2.z)) / Real(2);
-    const Vec3 lengthwise{lx, ly, lz};
-    const Real lMod = norm(lengthwise);
-    if (lMod < errorTolerance) {
-        errorMessage = "ERROR: Zero length lengthwise unit vector detected";
+    panelNormal = areaVector / panelArea;
+    const Real edgeLength = norm(v[1]);
+    if (!(edgeLength > geometryTolerance * length)) {
+        errorMessage = "ERROR: Degenerate panel edge";
         return false;
     }
-    panelTangent = lengthwise / lMod;
-    panelPerpendicular = cross(panelNormal, panelTangent);
-
-    sideLength[0] = norm(v2 - v1);
-    sideLength[1] = norm(v3 - v2);
-    sideLength[2] = norm(v4 - v3);
-    sideLength[3] = norm(v1 - v4);
-    const Real dsum = sideLength[0] + sideLength[1] + sideLength[2] + sideLength[3];
-    if (dsum < errorTolerance) {
-        errorMessage = "ERROR: Zero sum of panel sides detected";
+    panelPerpendicular = cross(panelNormal, v[1] / edgeLength);
+    const Real transverse = norm(panelPerpendicular);
+    if (!(transverse > geometryTolerance)) {
+        errorMessage = "ERROR: Degenerate projected panel edge";
         return false;
     }
+    panelPerpendicular = panelPerpendicular / transverse;
+    panelTangent = cross(panelPerpendicular, panelNormal);
 
-    const Vec3 c1 = (v1 + v2) / Real(2);
-    const Vec3 c2 = (v2 + v3) / Real(2);
-    const Vec3 c3 = (v3 + v4) / Real(2);
-    const Vec3 c4 = (v4 + v1) / Real(2);
-    panelCenter =
-        (c1 * sideLength[0] + c2 * sideLength[1] + c3 * sideLength[2] + c4 * sideLength[3]) / dsum;
-
-    const Vec3* vertices[4] = {&v1, &v2, &v3, &v4};
-    for (int index = 0; index < 4; ++index) {
-        const Vec3 local = *vertices[index] - panelCenter;
-        localX[index] = dot(local, panelTangent);
-        localY[index] = dot(local, panelPerpendicular);
+    // Integrate first moments over a fan about the vertex mean. For warped
+    // quads use projected areas for the centroid, vector areas for rotation.
+    Vec3 centroid = mean;
+    Vec3 moment{};
+    if (count == 4) {
+        for (int i = 0; i < count; ++i) {
+            const Vec3 a = v[i] - mean, b = v[(i + 1) % count] - mean;
+            const Vec3 weight = cross(a, b) / (Real(2) * panelArea);
+            const Vec3 offset = (a + b) / Real(3);
+            centroid = centroid + dot(weight, panelNormal) * offset;
+            moment = moment + cross(offset, weight);
+        }
     }
-
-    collocation = panelCenter - collocationOffset * panelNormal;
+    panelCenter = origin + centroid;
+    rotationNormal = cross(origin + mean, panelNormal) + moment;
+    for (int i = 0; i < count; ++i) {
+        localX[i] = dot(v[i] - centroid, panelTangent);
+        localY[i] = dot(v[i] - centroid, panelPerpendicular);
+    }
+    for (int i = 0; i < count; ++i) {
+        const int j = (i + 1) % count;
+        sideLength[i] = std::hypot(localX[j] - localX[i], localY[j] - localY[i]);
+        if (!(sideLength[i] > geometryTolerance * length)) {
+            errorMessage = "ERROR: Degenerate projected panel edge";
+            return false;
+        }
+    }
     return true;
 }
 

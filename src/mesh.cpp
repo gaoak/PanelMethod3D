@@ -277,9 +277,10 @@ bool Mesh::orientOutward(Logger& logger) {
     }
     if (inconsistentEdges > 0) {
         std::ostringstream message;
-        message << "WARNING: Mesh panels do not have consistent orientation across shared edges ("
-                << inconsistentEdges << " edges); results may be inaccurate";
+        message << "ERROR: Mesh panels do not have consistent orientation across shared edges ("
+                << inconsistentEdges << " edges); run MeshPreprocess before solving";
         logger.message(message.str());
+        return false;
     }
 
     std::vector<Real> minX(panelCountValue);

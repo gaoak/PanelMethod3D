@@ -17,7 +17,9 @@ AddedMassSolver 六个自由度的顺序始终为：
 Tx  Ty  Tz  Rx  Ry  Rz
 ```
 
-其中 `T` 表示沿相应坐标轴的单位平移，`R` 表示绕相应坐标轴的单位转动。
+其中 `T` 表示沿相应坐标轴的单位平移，`R` 表示绕经过全局原点的相应坐标轴的单位转动。
+程序在面积形心配置边界方程，自影响的跳跃项由矩阵对角元给出。四边形按投影面积计算形心，
+转动法向速度按围绕顶点均值划分的子三角形积分，再除以投影面积。
 
 ## 1. 计算模型
 
@@ -168,9 +170,8 @@ Inward surface orientation detected; reversing panels in memory...
 随后程序会在内存中反转该分量内面元的连接关系，使法向朝外。原始 `.msh` 文件不会被修改。如果有向体积接近零、无法判断方向，程序会报错并停止。
 
 程序还会检查表面拓扑：每条边必须恰好被两个面元共享（水密性），否则报错并停止；
-若相邻面元绕序不一致，则输出 `WARNING: Mesh panels do not have consistent orientation
-across shared edges (...)` 并继续计算，但结果可能不准确。仓库中的 `data/meshWing.msh`
-目前就会触发这一警告（2828 条边），因此在把它用于生产计算前应先修复网格绕序。
+若相邻面元绕序不一致，两个求解器都会报错并停止。请先用 `MeshPreprocess` 修复局部绕序。
+仓库中的 `data/meshWing.msh` 已经过该前处理器修复。
 
 ### 4.1 网格绕向修复：MeshPreprocess
 
@@ -362,7 +363,9 @@ OMP_PROC_BIND=close \
 
 ### 7.2 `added_mass.dat`
 
-六自由度附加质量矩阵的文本文件，仅由 `AddedMassSolver` 输出。行和列的顺序均为：
+六自由度附加质量矩阵的文本文件，仅由 `AddedMassSolver` 输出。程序独立积分全部 36 个元素，
+记录平均前的最大互易性偏差 `max |Mij-Mji|`，再输出 `(M + Mᵀ)/2`。日志给出对称化后的最小
+特征值，显著负值会触发警告。行和列的顺序均为：
 
 ```text
 Tx Ty Tz Rx Ry Rz

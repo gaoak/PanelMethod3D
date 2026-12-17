@@ -13,4 +13,7 @@ Real reciprocalConditionEstimate(int n, const Real* a, int lda, Real anorm, int&
 void solveFactoredSystem(int n, int nrhs, const Real* a, int lda, int* ipiv, Real* b, int ldb,
                          int& info);
 
+// Overwrites the symmetric input matrix and returns ascending eigenvalues.
+int symmetricEigenvalues(int n, double* matrix, double* eigenvalues);
+
 } // namespace panel

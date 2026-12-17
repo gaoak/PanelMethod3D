@@ -26,18 +26,18 @@ bool LaplaceSolver::prepareBoundaryConditions(const NeumannBoundaryFunction& bou
         return false;
     }
 
-    Real netFlux = 0;
-    Real totalAbsFlux = 0;
+    double netFlux = 0;
+    double totalAbsFlux = 0;
     for (int panel = 0; panel < panelCount; ++panel) {
         const Vec3& point = mesh.panel(panel).center();
         const Vec3& normal = mesh.panel(panel).normal();
         const Real value = boundaryValue(point, normal);
         sigma[static_cast<std::size_t>(panel)] = -value;
-        const Real flux = value * mesh.panel(panel).area();
+        const double flux = static_cast<double>(value) * mesh.panel(panel).area();
         netFlux += flux;
         totalAbsFlux += std::abs(flux);
     }
-    if (std::abs(netFlux) > Real(1.0e-8) * std::max(Real(1), totalAbsFlux)) {
+    if (std::abs(netFlux) > std::max(1.0e-8, double(geometryTolerance)) * totalAbsFlux) {
         logger.message("NOTE: Neumann boundary condition has a non-zero net flux; the far-field "
                        "potential includes a 1/r monopole term");
     }
