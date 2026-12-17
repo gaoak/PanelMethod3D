@@ -4,6 +4,7 @@
 *.o
 *.log
 PanelMethod3D
+MeshPreprocess
 
 # Regression-test working outputs and stored baselines
 tests/work/

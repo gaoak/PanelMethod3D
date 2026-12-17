@@ -15,7 +15,7 @@ case "${PRECISION:-double}" in
 esac
 
 clean() {
-    rm -f *.o *.mod PanelMethod3D
+    rm -f *.o *.mod PanelMethod3D MeshPreprocess
     rm -f potential.dat added_mass.dat *.log
 }
 
@@ -51,5 +51,10 @@ case "${1:-build}" in
             src/mkl.cpp \
             -o PanelMethod3D \
             -Wl,--disable-new-dtags ${RPATH_FLAGS}
+        echo "Compiling mesh orientation preprocessor..."
+        "${CXX}" -std=c++17 ${OPT_FLAGS} \
+            src/meshPreprocessMain.cpp src/meshPreprocess.cpp \
+            src/meshPreprocessOrientation.cpp \
+            -o MeshPreprocess
         ;;
 esac

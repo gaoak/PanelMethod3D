@@ -60,7 +60,8 @@ bash build.sh
 生成可执行文件：
 
 ```text
-PanelMethod3D
+PanelMethod3D      势流求解器
+MeshPreprocess     网格绕向修复前处理程序
 ```
 
 ### 3.2 单精度
@@ -122,6 +123,30 @@ Inward surface orientation detected; reversing panels in memory...
 若相邻面元绕序不一致，则输出 `WARNING: Mesh panels do not have consistent orientation
 across shared edges (...)` 并继续计算，但结果可能不准确。仓库中的 `data/meshWing.msh`
 目前就会触发这一警告（2828 条边），因此在把它用于生产计算前应先修复网格绕序。
+
+### 4.1 网格绕向修复：MeshPreprocess
+
+`MeshPreprocess` 是独立的前处理程序，用于统一闭合表面网格的面元绕序，并确保每个闭合
+连通分量的外法向朝外。调用时必须指定一个位于所有物体外部的点：
+
+```bash
+./MeshPreprocess <网格文件> <x> <y> <z> [-o <输出网格文件>]
+```
+
+- `<网格文件>` 可以带 `.msh` 后缀；如果不带且文件不存在，程序会尝试补上 `.msh`；
+- `<x> <y> <z>` 为物体外部的一点，程序会检验它确实位于每个闭合分量外部，否则报错；
+- 不指定 `-o` 时原地修改输入文件（先写临时文件再原子替换）；指定 `-o` 时写入新文件；
+- 程序会检查网格水密性，沿共享边传播一致绕序以修复局部反向的三角形/四边形，并用给定
+  外部点通过射线和环绕数测试确定每个连通分量的朝外方向；
+- 只重写需要翻转的面元连接关系，其余节点、体单元和物理组标签保持不变。
+
+例如修复 wing 网格：
+
+```bash
+./MeshPreprocess data/meshWing.msh 0 0 10 -o data/meshWing_fixed.msh
+```
+
+修复绕序会改变网格的实际朝向，从而改变求解结果；修复后应重新生成相应的回归基线。
 
 ## 5. 运行方法
 
@@ -290,7 +315,10 @@ src/tecplotBinary.cpp        field_potential<N>.plt 的 TDV112 二进制输出
 src/mkl.hpp, src/mkl.cpp     单/双精度 MKL/LAPACK 接口封装
 src/logger.hpp/.cpp          消息和日志输出
 src/types.hpp                实数精度、向量和公共常量
-build.sh                     icpx/MKL 编译脚本
+src/meshPreprocess.hpp/.cpp  网格文件读写和绕向修复主体
+src/meshPreprocessOrientation.cpp 绕序一致化、外部点校验和朝外判断
+src/meshPreprocessMain.cpp   MeshPreprocess 入口
+build.sh                     icpx/MKL 编译脚本（PanelMethod3D 和 MeshPreprocess）
 run.sh                       OpenMP 运行示例
 ```
 
