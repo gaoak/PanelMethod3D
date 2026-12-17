@@ -291,12 +291,6 @@ build.sh                     icpx/MKL 编译脚本
 run.sh                       OpenMP 运行示例
 ```
 
-代码格式由仓库根目录的 `.clang-format` 统一约定，使用 clang-format 18 格式化：
-
-```bash
-clang-format-18 -i src/*.cpp src/*.hpp
-```
-
 ## 9. 常见问题
 
 ### 程序提示找不到 `icpx`
@@ -337,3 +331,39 @@ bash tests/run_tests.sh
 `tests/reference/` 中的基线逐项比较。默认容差为相对误差 `1e-8`、绝对误差 `1e-10`。
 也可以只运行指定算例，例如 `bash tests/run_tests.sh sphere torus`。测试流程、
 场网格参数、容差及基线更新方法详见 `tests/README.md`。
+
+## 11. 代码规范
+
+### 11.1 命名规则
+
+C++ 代码统一采用驼峰命名：
+
+- 类型名使用大驼峰（PascalCase）：`Panel`、`QuadPanel`、`PanelSolver`、`FieldBlock`；
+- 函数、变量、成员和常量使用小驼峰（camelCase）：`buildGeometry`、`panelCount`、
+  `localX`、`errorTolerance`；
+- 成员变量和常量不使用结尾下划线或 `k` 前缀；成员名需要带完整语义并避免与访问函数
+  同名，例如 `panelArea`、`panelNormal`、`nodeIds`、`sideLength`；
+- 源文件名使用小驼峰：`panelGeometry.cpp`、`panelSolver.hpp`、`tecplotBinary.cpp`；
+- 宏保持全大写（C/C++ 惯例），例如 `PANEL_SINGLE_PRECISION`；
+- 已有的命令行参数、输出文件名等固定接口保持原样，例如 `potential.dat`、
+  `added_mass.dat`、`field_potential0.plt`。
+
+### 11.2 格式化
+
+使用 `clang-format-18`，格式规则由仓库根目录的 `.clang-format` 统一约定：基于 LLVM
+风格，4 空格缩进，行宽上限 100，指针/引用左对齐，大括号 `Attach` 风格，include 保留
+分组并在组内排序。
+
+格式化全部 C++ 源文件：
+
+```bash
+clang-format-18 -i src/*.cpp src/*.hpp
+```
+
+只检查格式是否一致（不改动文件）：
+
+```bash
+clang-format-18 --dry-run --Werror src/*.cpp src/*.hpp
+```
+
+提交代码前应确保上述检查没有报错。
