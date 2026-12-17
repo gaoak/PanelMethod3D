@@ -11,7 +11,6 @@
 
 #include "logger.hpp"
 #include "mesh.hpp"
-#include "panelSolver.hpp"
 #include "tecplot.hpp"
 
 namespace panel {
@@ -41,8 +40,10 @@ bool gridAxisSize(Real axisMin, Real axisStep, Real axisMax, int& pointCount) {
 } // namespace
 
 bool FieldPotential::computeAndWrite(const std::string& outputName, const Mesh& mesh,
-                                     const PanelSolver& solver, const FieldBlock& block,
-                                     Logger& logger) {
+                                     const std::vector<Real>& potential,
+                                     const std::vector<Real>& sourceStrengths, int potentialCount,
+                                     const std::vector<std::string>& variableNames,
+                                     const FieldBlock& block, Logger& logger) {
     int xCount = 0;
     int yCount = 0;
     int zCount = 0;
@@ -72,18 +73,28 @@ bool FieldPotential::computeAndWrite(const std::string& outputName, const Mesh& 
     }
 
     const int panelCount = mesh.panelCount();
-    const std::vector<Real>& sigma = solver.boundarySourceStrengths();
-    const std::vector<Real>& potential = solver.potential();
+    if (potentialCount <= 0 || potentialCount > dofCount ||
+        variableNames.size() != static_cast<std::size_t>(potentialCount) ||
+        potential.size() !=
+            static_cast<std::size_t>(panelCount) * static_cast<std::size_t>(potentialCount) ||
+        sourceStrengths.size() !=
+            static_cast<std::size_t>(panelCount) * static_cast<std::size_t>(potentialCount)) {
+        logger.message("ERROR: Invalid field potential data");
+        return false;
+    }
 
     std::vector<Real> planePhi;
     try {
-        planePhi.assign(static_cast<std::size_t>(planeCount) * dofCount, Real(0));
+        planePhi.assign(static_cast<std::size_t>(planeCount) *
+                            static_cast<std::size_t>(potentialCount),
+                        Real(0));
     } catch (const std::bad_alloc&) {
         logger.message("ERROR: Cannot allocate field-potential arrays");
         return false;
     }
 
-    TecplotFieldWriter writer(outputName, xCount, yCount, zCount, block, logger);
+    TecplotFieldWriter writer(outputName, xCount, yCount, zCount, block, potentialCount,
+                              variableNames, logger);
     if (!writer.begin()) {
         return false;
     }
@@ -103,21 +114,23 @@ bool FieldPotential::computeAndWrite(const std::string& outputName, const Mesh& 
                 Real doublet = 0;
                 Real source = 0;
                 mesh.influence(panel, point, doublet, source);
-                for (int dof = 0; dof < dofCount; ++dof) {
-                    const std::size_t index = static_cast<std::size_t>(dof) * panelCount + panel;
-                    values[dof] = values[dof] + doublet * potential[index];
-                    values[dof] = values[dof] + source * sigma[index];
+                for (int fieldIndex = 0; fieldIndex < potentialCount; ++fieldIndex) {
+                    const std::size_t index =
+                        static_cast<std::size_t>(fieldIndex) * panelCount + panel;
+                    values[fieldIndex] = values[fieldIndex] + doublet * potential[index] +
+                                         source * sourceStrengths[index];
                 }
             }
-            for (int dof = 0; dof < dofCount; ++dof) {
-                planePhi[static_cast<std::size_t>(dof) * static_cast<std::size_t>(planeCount) +
-                         static_cast<std::size_t>(planeIndex)] = values[dof];
+            for (int fieldIndex = 0; fieldIndex < potentialCount; ++fieldIndex) {
+                planePhi[static_cast<std::size_t>(fieldIndex) *
+                             static_cast<std::size_t>(planeCount) +
+                         static_cast<std::size_t>(planeIndex)] = values[fieldIndex];
             }
         }
 
-        for (int dof = 0; dof < dofCount; ++dof) {
+        for (int fieldIndex = 0; fieldIndex < potentialCount; ++fieldIndex) {
             const std::size_t offset =
-                static_cast<std::size_t>(dof) * static_cast<std::size_t>(planeCount);
+                static_cast<std::size_t>(fieldIndex) * static_cast<std::size_t>(planeCount);
             for (std::int64_t planeIndex = 0; planeIndex < planeCount; ++planeIndex) {
                 if (!std::isfinite(planePhi[offset + static_cast<std::size_t>(planeIndex)])) {
                     const std::int64_t xIndex = planeIndex % static_cast<std::int64_t>(xCount);

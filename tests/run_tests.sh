@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
-# Regression tests for the six-DOF potential solver.
+# Regression tests for AddedMassSolver.
 #
 # Usage:
 #   bash tests/run_tests.sh [--update] [case ...]
 #
 # Cases: sphere, torus, wing (default: all three).
-# The solver must be built separately (bash build.sh).  Set PANEL_BIN to use
-# an executable outside the repository root, for example
-#   PANEL_BIN=/path/to/PanelMethod3D bash tests/run_tests.sh sphere
+# The solver must be built separately (see README). Set PANEL_BIN to use an
+# executable outside the repository build directory, for example
+#   PANEL_BIN=/path/to/AddedMassSolver bash tests/run_tests.sh sphere
 #
 # --update runs the cases and overwrites tests/reference/<case> with the new
 # results instead of comparing.  Only use it after verifying an intentional
@@ -39,10 +39,11 @@ if [ "${#cases[@]}" -eq 0 ]; then
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-solver="${PANEL_BIN:-$repo_root/PanelMethod3D}"
+solver="${PANEL_BIN:-$repo_root/build/AddedMassSolver}"
 if [ ! -x "$solver" ]; then
     echo "ERROR: solver executable not found: $solver" >&2
-    echo "Build it first (load oneAPI, then run 'bash build.sh') or set PANEL_BIN." >&2
+    echo "Build it first (see README; cmake -S . -B build && cmake --build build)" >&2
+    echo "or set PANEL_BIN to the AddedMassSolver executable." >&2
     exit 2
 fi
 solver="$(cd "$(dirname "$solver")" && pwd)/$(basename "$solver")"

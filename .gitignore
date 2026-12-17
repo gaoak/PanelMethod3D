@@ -3,8 +3,10 @@
 *.mod
 *.o
 *.log
-PanelMethod3D
+AddedMassSolver
+LaplaceSolver
 MeshPreprocess
+build/
 
 # Regression-test working outputs and stored baselines
 tests/work/

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <fstream>
 #include <string>
@@ -12,13 +11,14 @@ namespace panel {
 
 class Logger;
 class Mesh;
-class PanelSolver;
 
-// ASCII Tecplot FE file with the six boundary potentials (potential.dat).
+// ASCII Tecplot FE file with boundary potentials (potential.dat).
 class TecplotPotentialWriter {
 public:
-    static bool write(const std::string& outputName, const Mesh& mesh, const PanelSolver& solver,
-                      Logger& logger);
+    // potential is column-major with potentialCount columns.
+    static bool write(const std::string& outputName, const Mesh& mesh,
+                      const std::vector<Real>& potential, int potentialCount,
+                      const std::vector<std::string>& variableNames, Logger& logger);
 };
 
 // Streaming binary Tecplot TDV112 ordered-zone writer for one field block.
@@ -28,7 +28,8 @@ public:
 class TecplotFieldWriter {
 public:
     TecplotFieldWriter(const std::string& outputNameData, int xCountData, int yCountData,
-                       int zCountData, const FieldBlock& blockData, Logger& loggerData);
+                       int zCountData, const FieldBlock& blockData, int potentialCountData,
+                       const std::vector<std::string>& potentialNamesData, Logger& loggerData);
 
     bool begin();
     bool writePlane(int zIndex, const std::vector<Real>& planePhi);
@@ -41,13 +42,15 @@ private:
     int yCount;
     int zCount;
     FieldBlock block;
+    int potentialCount;
+    std::vector<std::string> potentialNames;
     std::int64_t planeCount;
     std::int64_t pointCount;
     std::ofstream out;
     std::streamoff rangeOffset = 0;
     std::int64_t potentialDataStart = 0;
-    std::array<Real, dofCount> minimums{};
-    std::array<Real, dofCount> maximums{};
+    std::vector<Real> minimums;
+    std::vector<Real> maximums;
     bool begun = false;
     bool failed = false;
 };

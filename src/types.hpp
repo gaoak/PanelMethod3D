@@ -1,7 +1,7 @@
 #pragma once
 
 #if __cplusplus < 201703L
-#error "PanelMethod3D requires C++17 or later"
+#error "Panel solvers require C++17 or later"
 #endif
 
 #include <algorithm>

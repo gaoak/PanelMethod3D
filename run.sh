@@ -1,1 +1,1 @@
-OMP_NUM_THREADS=8   MKL_NUM_THREADS=8   OMP_PLACES=cores   OMP_PROC_BIND=close   ./PanelMethod3D mesh/BodiesVirtual_0000125000 6 0.015 9 -1.5 0.015 1.5 -1.5 0.015 1.5
+OMP_NUM_THREADS=8   MKL_NUM_THREADS=8   OMP_PLACES=cores   OMP_PROC_BIND=close   ./build/AddedMassSolver data/meshSphere 2 1 4 -1 1 1 -1 1 1

@@ -1,7 +1,10 @@
 # 回归测试（tests）
 
-本目录保存三个基于 `data/` 网格的基准算例。修改求解器后重新编译并运行本测试，
+本目录保存三个基于 `data/` 网格的基准算例，用于回归验证 `AddedMassSolver`。
+修改求解器后重新编译并运行本测试，
 将当前结果与 `tests/reference/` 中保存的基线逐项比较，用于发现非预期的数值变化。
+当前回归脚本只运行 `AddedMassSolver`；`LaplaceSolver` 的默认示例 `normal.x` 可与其
+`Phi_Tx` 结果直接对照验证。
 
 ## 三个算例
 
@@ -29,7 +32,8 @@
 
 ```bash
 module load oneapi/2024.0.0
-bash build.sh
+cmake -S . -B build
+cmake --build build --target release
 ```
 
 然后运行全部算例：
@@ -44,10 +48,11 @@ bash tests/run_tests.sh
 bash tests/run_tests.sh sphere torus
 ```
 
-脚本使用仓库根目录下的 `PanelMethod3D`；可以用环境变量 `PANEL_BIN` 指定其它路径：
+脚本默认使用 `build/AddedMassSolver`（按 README 用 CMake 编译生成）；可以用环境变量
+`PANEL_BIN` 指定其它路径：
 
 ```bash
-PANEL_BIN=/path/to/PanelMethod3D bash tests/run_tests.sh
+PANEL_BIN=/path/to/AddedMassSolver bash tests/run_tests.sh
 ```
 
 线程数通过 OpenMP/MKL 环境变量控制，例如：

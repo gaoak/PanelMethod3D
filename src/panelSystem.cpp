@@ -1,4 +1,4 @@
-#include "panelSolver.hpp"
+#include "panelSystem.hpp"
 
 #include <cmath>
 #include <limits>
@@ -34,33 +34,23 @@ int currentThreadIndex() {
 
 } // namespace
 
-PanelSolver::PanelSolver(const Mesh& meshData, Logger& loggerData)
+PanelSystem::PanelSystem(const Mesh& meshData, Logger& loggerData)
     : mesh(meshData), logger(loggerData) {}
 
-std::vector<Real> PanelSolver::computeSourceStrengths(const Mesh& mesh) {
+bool PanelSystem::prepareSourceStrengths(const std::vector<Real>& sourceStrengthsData,
+                                         int columnCountData) {
     const int panelCount = mesh.panelCount();
-    std::vector<Real> sigma(static_cast<std::size_t>(panelCount) * dofCount);
-    for (int panel = 0; panel < panelCount; ++panel) {
-        const Vec3& normal = mesh.panel(panel).normal();
-        const Vec3& center = mesh.panel(panel).center();
-        sigma[static_cast<std::size_t>(0) * panelCount + panel] = -normal.x;
-        sigma[static_cast<std::size_t>(1) * panelCount + panel] = -normal.y;
-        sigma[static_cast<std::size_t>(2) * panelCount + panel] = -normal.z;
-        sigma[static_cast<std::size_t>(3) * panelCount + panel] =
-            -(center.y * normal.z - center.z * normal.y);
-        sigma[static_cast<std::size_t>(4) * panelCount + panel] =
-            -(center.z * normal.x - center.x * normal.z);
-        sigma[static_cast<std::size_t>(5) * panelCount + panel] =
-            -(center.x * normal.y - center.y * normal.x);
+    if (columnCountData <= 0 || columnCountData > dofCount ||
+        sourceStrengthsData.size() !=
+            static_cast<std::size_t>(panelCount) * static_cast<std::size_t>(columnCountData)) {
+        logger.message("ERROR: Invalid boundary source strengths");
+        return false;
     }
-    return sigma;
-}
-
-bool PanelSolver::prepareBoundaryConditions() {
-    const int panelCount = mesh.panelCount();
     try {
-        sourceStrengths = computeSourceStrengths(mesh);
-        rhs.assign(static_cast<std::size_t>(panelCount) * dofCount, Real(0));
+        sourceStrengths = sourceStrengthsData;
+        rhs.assign(static_cast<std::size_t>(panelCount) * static_cast<std::size_t>(columnCountData),
+                   Real(0));
+        columnCount = columnCountData;
     } catch (const std::bad_alloc&) {
         logger.message("ERROR: Cannot allocate RHS arrays");
         return false;
@@ -68,12 +58,16 @@ bool PanelSolver::prepareBoundaryConditions() {
     return true;
 }
 
-bool PanelSolver::buildInfluence() {
+bool PanelSystem::buildInfluence() {
     const int panelCount = mesh.panelCount();
+    if (columnCount <= 0) {
+        logger.message("ERROR: Boundary conditions are not prepared");
+        return false;
+    }
     const std::size_t matrixSize = static_cast<std::size_t>(panelCount) * panelCount;
-
-    if (sourceStrengths.size() != static_cast<std::size_t>(panelCount) * dofCount ||
-        rhs.size() != static_cast<std::size_t>(panelCount) * dofCount) {
+    const std::size_t rhsSize =
+        static_cast<std::size_t>(panelCount) * static_cast<std::size_t>(columnCount);
+    if (sourceStrengths.size() != rhsSize || rhs.size() != rhsSize) {
         logger.message("ERROR: Boundary conditions are not prepared");
         return false;
     }
@@ -88,7 +82,7 @@ bool PanelSolver::buildInfluence() {
     const int threadCount = maximumThreadCount();
     std::vector<Real> localRhs;
     try {
-        localRhs.assign(static_cast<std::size_t>(threadCount) * panelCount * dofCount, Real(0));
+        localRhs.assign(static_cast<std::size_t>(threadCount) * rhsSize, Real(0));
     } catch (const std::bad_alloc&) {
         logger.message("ERROR: Cannot allocate RHS arrays");
         return false;
@@ -97,13 +91,12 @@ bool PanelSolver::buildInfluence() {
 #pragma omp parallel
     {
         const int threadIndex = currentThreadIndex();
-        Real* local =
-            localRhs.data() + static_cast<std::size_t>(threadIndex) * panelCount * dofCount;
+        Real* local = localRhs.data() + static_cast<std::size_t>(threadIndex) * rhsSize;
 #pragma omp for schedule(static, 10)
         for (int j = 0; j < panelCount; ++j) {
-            Real sigmaJ[dofCount];
-            for (int dof = 0; dof < dofCount; ++dof) {
-                sigmaJ[dof] = sourceStrengths[static_cast<std::size_t>(dof) * panelCount + j];
+            Real sigmaJ[dofCount] = {};
+            for (int column = 0; column < columnCount; ++column) {
+                sigmaJ[column] = sourceStrengths[static_cast<std::size_t>(column) * panelCount + j];
             }
             for (int i = 0; i < panelCount; ++i) {
                 Real doublet = 0;
@@ -111,17 +104,16 @@ bool PanelSolver::buildInfluence() {
                 mesh.influence(j, mesh.collocationPoint(i), doublet, source);
                 const std::size_t index = static_cast<std::size_t>(j) * panelCount + i;
                 doubletMatrix[index] = (i == j) ? Real(-0.5) : doublet;
-                for (int dof = 0; dof < dofCount; ++dof) {
-                    local[static_cast<std::size_t>(dof) * panelCount + i] += source * sigmaJ[dof];
+                for (int column = 0; column < columnCount; ++column) {
+                    local[static_cast<std::size_t>(column) * panelCount + i] +=
+                        source * sigmaJ[column];
                 }
             }
         }
     }
 
-    const std::size_t rhsSize = static_cast<std::size_t>(panelCount) * dofCount;
     for (int thread = 0; thread < threadCount; ++thread) {
-        const Real* local =
-            localRhs.data() + static_cast<std::size_t>(thread) * panelCount * dofCount;
+        const Real* local = localRhs.data() + static_cast<std::size_t>(thread) * rhsSize;
         for (std::size_t index = 0; index < rhsSize; ++index) {
             rhs[index] += local[index];
         }
@@ -130,12 +122,17 @@ bool PanelSolver::buildInfluence() {
     return true;
 }
 
-bool PanelSolver::solve() {
+bool PanelSystem::solve() {
     const int panelCount = mesh.panelCount();
+    if (columnCount <= 0) {
+        logger.message("ERROR: Boundary conditions are not prepared");
+        return false;
+    }
     int info = 0;
     try {
         std::vector<int> ipiv(panelCount);
-        potentialValues.assign(static_cast<std::size_t>(panelCount) * dofCount, Real(0));
+        potentialValues.assign(
+            static_cast<std::size_t>(panelCount) * static_cast<std::size_t>(columnCount), Real(0));
 
         Real normOne = 0;
 #pragma omp parallel for reduction(max : normOne) schedule(static)
@@ -174,7 +171,7 @@ bool PanelSolver::solve() {
             }
         }
 
-        solveFactoredSystem(panelCount, dofCount, doubletMatrix.data(), panelCount, ipiv.data(),
+        solveFactoredSystem(panelCount, columnCount, doubletMatrix.data(), panelCount, ipiv.data(),
                             rhs.data(), panelCount, info);
         if (info < 0) {
             logger.message("ERROR: Illegal argument passed to GETRS");
@@ -200,36 +197,6 @@ bool PanelSolver::solve() {
     std::vector<Real>().swap(doubletMatrix);
     std::vector<Real>().swap(rhs);
     return true;
-}
-
-void PanelSolver::computeAddedMass() {
-    const int panelCount = mesh.panelCount();
-    std::vector<std::array<Real, dofCount>> rigidNormal(panelCount);
-    for (int panel = 0; panel < panelCount; ++panel) {
-        const Vec3& normal = mesh.panel(panel).normal();
-        const Vec3& center = mesh.panel(panel).center();
-        rigidNormal[panel][0] = normal.x;
-        rigidNormal[panel][1] = normal.y;
-        rigidNormal[panel][2] = normal.z;
-        rigidNormal[panel][3] = center.y * normal.z - center.z * normal.y;
-        rigidNormal[panel][4] = center.z * normal.x - center.x * normal.z;
-        rigidNormal[panel][5] = center.x * normal.y - center.y * normal.x;
-    }
-
-    addedMassMatrix = {};
-    for (int i = 0; i < dofCount; ++i) {
-        for (int j = 0; j <= i; ++j) {
-            Real value = 0;
-            for (int panel = 0; panel < panelCount; ++panel) {
-                value =
-                    value - mesh.panel(panel).area() *
-                                potentialValues[static_cast<std::size_t>(i) * panelCount + panel] *
-                                rigidNormal[panel][j];
-            }
-            addedMassMatrix[i][j] = value;
-            addedMassMatrix[j][i] = value;
-        }
-    }
 }
 
 } // namespace panel
