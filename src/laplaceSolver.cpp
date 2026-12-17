@@ -38,8 +38,8 @@ bool LaplaceSolver::prepareBoundaryConditions(const NeumannBoundaryFunction& bou
         totalAbsFlux += std::abs(flux);
     }
     if (std::abs(netFlux) > Real(1.0e-8) * std::max(Real(1), totalAbsFlux)) {
-        logger.message("WARNING: Neumann boundary condition has a non-zero net flux; the exterior "
-                       "Laplace solution may not decay at infinity");
+        logger.message("NOTE: Neumann boundary condition has a non-zero net flux; the far-field "
+                       "potential includes a 1/r monopole term");
     }
     return system.prepareSourceStrengths(sigma, 1);
 }

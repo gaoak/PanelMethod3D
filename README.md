@@ -31,8 +31,10 @@ Tx  Ty  Tz  Rx  Ry  Rz
   `∂φ/∂n = g` 由 `src/laplaceBoundaryCondition.cpp` 中的
   `laplaceBoundaryNeumannValue(point, normal)` 函数给出，其中 `point` 是面元等效点
   （面元中心）坐标，`normal` 是面元单位外法向量。程序将 `g` 转换为源强并求解一个右端项，
-  得到边界势和可选的空间场势。对于有界物体外部衰减的 Laplace 解，边界条件应满足
-  `∮ ∂φ/∂n dS = 0`；如果不满足，程序会输出警告，解在远处可能不衰减。
+  得到边界势和可选的空间场势。三维外域 Neumann 问题不要求 `∮ ∂φ/∂n dS = 0`：总通量
+  非零时，远场会出现按 `1/r` 衰减的单极子项（`φ ~ -Q/(4πr)`，其中
+  `Q = ∮ ∂φ/∂n dS`），势函数仍然趋于零；总通量为零时远场衰减更快。程序在总通量非零时
+  输出 `NOTE` 提示。
 
 主要计算量包括：
 
@@ -291,9 +293,10 @@ cmake --build build -j
 ```
 
 `LaplaceSolver` 输出 `potential.dat`（势函数变量为单个 `Phi`）和可选的
-`field_potential<N>.plt`，不输出 `added_mass.dat`。对于外部衰减的 Laplace 解，闭合表面
-上的边界条件应满足 `∮ ∂φ/∂n dS = 0`；如果不满足，程序会输出
-`WARNING: Neumann boundary condition has a non-zero net flux...`，且解在远处可能不衰减。
+`field_potential<N>.plt`，不输出 `added_mass.dat`。三维外域 Neumann 问题并不要求
+`∮ ∂φ/∂n dS = 0`：总通量非零时远场会出现 `1/r` 单极子项，仍然衰减到零；总通量为零时
+远场衰减更快。程序在总通量非零时会输出
+`NOTE: Neumann boundary condition has a non-zero net flux...` 提示。
 
 ## 6. OpenMP 并行
 
@@ -460,11 +463,12 @@ CMake 默认会尝试寻找 `icpx`；如果它选中了其他编译器，请使�
 边界势应直接读取 `potential.dat`。对于球体等具有解析解的模型，可以选择稍微离开表面的
 场点进行检查。
 
-### LaplaceSolver 输出非零净通量警告
+### LaplaceSolver 输出非零净通量提示
 
-检查边界条件函数是否满足 `∮ ∂φ/∂n dS = 0`。例如默认示例 `normal.x` 在闭合表面上积分
-为零；如果给定常数或其它非零净通量条件，界面积分会给出警告，外部解也可能不衰减。对于
-真正的外部势流问题，应修改 `laplaceBoundaryNeumannValue` 使总通量为零。
+`NOTE: Neumann boundary condition has a non-zero net flux` 不是错误。三维外部 Laplace 解
+在总通量非零时仍存在且仍趋于零，只是远场由 `1/r` 单极子项主导；总通量为零时远场衰减更快。
+例如默认示例 `normal.x` 的总通量为零，而常数 `1` 会产生单极子项。对于不可压缩、无源的
+外部势流，如果要求远场没有单极子（衰减更快），应使边界条件满足 `∮ ∂φ/∂n dS = 0`。
 
 ## 10. 回归测试
 
