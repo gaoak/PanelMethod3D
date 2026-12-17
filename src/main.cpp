@@ -39,9 +39,8 @@ bool parseRealArgument(const std::string& text, Real& value) {
     return true;
 }
 
-void writeAddedMass(
-    const std::string& outputName,
-    const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
+void writeAddedMass(const std::string& outputName,
+                    const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
     std::ofstream out(outputName, std::ios::out | std::ios::trunc);
     out << "# Rows/columns: Tx Ty Tz Rx Ry Rz\n";
     out << std::scientific << std::setprecision(15);
@@ -53,8 +52,7 @@ void writeAddedMass(
     }
 }
 
-void printMatrix(
-    const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
+void printMatrix(const std::array<std::array<Real, dofCount>, dofCount>& matrix) {
     std::cout << std::scientific << std::setprecision(5);
     for (int row = 0; row < dofCount; ++row) {
         for (int column = 0; column < dofCount; ++column) {
@@ -64,17 +62,15 @@ void printMatrix(
     }
 }
 
-}  // namespace
+} // namespace
 
 int main(int argc, char** argv) {
-    std::cout << "Floating-point precision: " << (sizeof(Real) * 8)
-              << "-bit (" << std::numeric_limits<Real>::digits10
-              << " decimal digits)\n";
+    std::cout << "Floating-point precision: " << (sizeof(Real) * 8) << "-bit ("
+              << std::numeric_limits<Real>::digits10 << " decimal digits)\n";
 
     const int argumentCount = argc - 1;
     const std::string meshStem = (argc >= 2) ? std::string(argv[1]) : "";
-    if (meshStem.empty() || argumentCount < 1 ||
-        ((argumentCount - 1) % 9) != 0) {
+    if (meshStem.empty() || argumentCount < 1 || ((argumentCount - 1) % 9) != 0) {
         std::cout << "Usage: PanelMethod3D <mesh-name-without-.msh> "
                      "[xmin dx xmax ymin dy ymax zmin dz zmax]...\n";
         return 1;
@@ -87,15 +83,14 @@ int main(int argc, char** argv) {
         for (int parameter = 0; parameter < 9; ++parameter) {
             const std::string argument = argv[2 + 9 * block + parameter];
             if (!parseRealArgument(argument, parameters[parameter])) {
-                std::cout << "ERROR: Invalid field-grid block " << block
-                          << " parameter " << (parameter + 1) << ".\n";
+                std::cout << "ERROR: Invalid field-grid block " << block << " parameter "
+                          << (parameter + 1) << ".\n";
                 return 1;
             }
         }
-        fieldBlocks[block] = FieldBlock{
-            parameters[0], parameters[1], parameters[2],
-            parameters[3], parameters[4], parameters[5],
-            parameters[6], parameters[7], parameters[8]};
+        fieldBlocks[block] =
+            FieldBlock{parameters[0], parameters[1], parameters[2], parameters[3], parameters[4],
+                       parameters[5], parameters[6], parameters[7], parameters[8]};
     }
 
     Logger logger(meshStem + ".log");
@@ -140,14 +135,14 @@ int main(int argc, char** argv) {
 
     for (int block = 0; block < fieldBlockCount; ++block) {
         std::ostringstream message;
-        message << "Calculating field potential block " << block << " ("
-                << (block + 1) << "/" << fieldBlockCount << ")...";
+        message << "Calculating field potential block " << block << " (" << (block + 1) << "/"
+                << fieldBlockCount << ")...";
         logger.message(message.str());
 
         std::ostringstream outputName;
         outputName << "field_potential" << block << ".plt";
-        if (!FieldPotential::computeAndWrite(outputName.str(), mesh, solver,
-                                             fieldBlocks[block], logger)) {
+        if (!FieldPotential::computeAndWrite(outputName.str(), mesh, solver, fieldBlocks[block],
+                                             logger)) {
             return 1;
         }
     }

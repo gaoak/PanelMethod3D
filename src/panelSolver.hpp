@@ -41,4 +41,4 @@ private:
     std::array<std::array<Real, dofCount>, dofCount> addedMassMatrix{};
 };
 
-}  // namespace panel
+} // namespace panel

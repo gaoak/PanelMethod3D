@@ -15,8 +15,7 @@ class PanelSolver;
 class FieldPotential {
 public:
     static bool computeAndWrite(const std::string& outputName, const Mesh& mesh,
-                                const PanelSolver& solver,
-                                const FieldBlock& block, Logger& logger);
+                                const PanelSolver& solver, const FieldBlock& block, Logger& logger);
 };
 
-}  // namespace panel
+} // namespace panel

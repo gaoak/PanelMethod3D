@@ -51,9 +51,7 @@ inline Vec3 operator/(const Vec3& vector, Real scalar) {
     return Vec3{vector.x / scalar, vector.y / scalar, vector.z / scalar};
 }
 
-inline Real dot(const Vec3& a, const Vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
+inline Real dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 inline Vec3 cross(const Vec3& a, const Vec3& b) {
     return Vec3{
@@ -64,8 +62,7 @@ inline Vec3 cross(const Vec3& a, const Vec3& b) {
 }
 
 inline Real norm(const Vec3& vector) {
-    return std::sqrt(vector.x * vector.x + vector.y * vector.y +
-                     vector.z * vector.z);
+    return std::sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
 }
 
 // A Cartesian field-grid block (nine values from the command line).
@@ -81,4 +78,4 @@ struct FieldBlock {
     Real zMax = 0;
 };
 
-}  // namespace panel
+} // namespace panel

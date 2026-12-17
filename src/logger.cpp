@@ -4,8 +4,7 @@
 
 namespace panel {
 
-Logger::Logger(const std::string& path)
-    : logFile(path, std::ios::out | std::ios::trunc) {}
+Logger::Logger(const std::string& path) : logFile(path, std::ios::out | std::ios::trunc) {}
 
 void Logger::message(const std::string& text) {
     std::cout << ' ' << text << '\n';
@@ -19,4 +18,4 @@ void Logger::logLine(const std::string& text) {
     logFile.flush();
 }
 
-}  // namespace panel
+} // namespace panel

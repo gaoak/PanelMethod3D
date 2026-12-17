@@ -16,14 +16,11 @@ public:
 
     virtual void reverseOrientation() = 0;
     virtual int nodeCount() const = 0;
-    virtual bool buildGeometry(const std::vector<Vec3>& nodes,
-                               std::string& errorMessage) = 0;
-    virtual Real signedVolume(const std::vector<Vec3>& nodes,
-                              const Vec3& reference) const = 0;
+    virtual bool buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) = 0;
+    virtual Real signedVolume(const std::vector<Vec3>& nodes, const Vec3& reference) const = 0;
 
     // Constant source/doublet influence coefficients of this panel at a point.
-    virtual void influence(const Vec3& evaluationPoint, Real& doublet,
-                           Real& source) const = 0;
+    virtual void influence(const Vec3& evaluationPoint, Real& doublet, Real& source) const = 0;
 
     int nodeId(int index) const { return nodeIds[index]; }
     Real area() const { return panelArea; }
@@ -47,17 +44,13 @@ protected:
 
 class TrianglePanel : public Panel {
 public:
-    TrianglePanel(int node1, int node2, int node3)
-        : Panel(node1, node2, node3, 0) {}
+    TrianglePanel(int node1, int node2, int node3) : Panel(node1, node2, node3, 0) {}
 
     void reverseOrientation() override;
     int nodeCount() const override { return 3; }
-    bool buildGeometry(const std::vector<Vec3>& nodes,
-                       std::string& errorMessage) override;
-    Real signedVolume(const std::vector<Vec3>& nodes,
-                      const Vec3& reference) const override;
-    void influence(const Vec3& evaluationPoint, Real& doublet,
-                   Real& source) const override;
+    bool buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) override;
+    Real signedVolume(const std::vector<Vec3>& nodes, const Vec3& reference) const override;
+    void influence(const Vec3& evaluationPoint, Real& doublet, Real& source) const override;
 
 private:
     Real localX[3] = {};
@@ -67,17 +60,13 @@ private:
 
 class QuadPanel : public Panel {
 public:
-    QuadPanel(int node1, int node2, int node3, int node4)
-        : Panel(node1, node2, node3, node4) {}
+    QuadPanel(int node1, int node2, int node3, int node4) : Panel(node1, node2, node3, node4) {}
 
     void reverseOrientation() override;
     int nodeCount() const override { return 4; }
-    bool buildGeometry(const std::vector<Vec3>& nodes,
-                       std::string& errorMessage) override;
-    Real signedVolume(const std::vector<Vec3>& nodes,
-                      const Vec3& reference) const override;
-    void influence(const Vec3& evaluationPoint, Real& doublet,
-                   Real& source) const override;
+    bool buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) override;
+    Real signedVolume(const std::vector<Vec3>& nodes, const Vec3& reference) const override;
+    void influence(const Vec3& evaluationPoint, Real& doublet, Real& source) const override;
 
 private:
     Real localX[4] = {};
@@ -85,4 +74,4 @@ private:
     Real sideLength[4] = {};
 };
 
-}  // namespace panel
+} // namespace panel

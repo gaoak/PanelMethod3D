@@ -22,4 +22,4 @@ private:
     std::ofstream logFile;
 };
 
-}  // namespace panel
+} // namespace panel

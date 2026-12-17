@@ -22,11 +22,10 @@ void writeRealBlock(std::ostream& out, const std::vector<Real>& values) {
     }
 }
 
-}  // namespace
+} // namespace
 
-bool TecplotPotentialWriter::write(const std::string& outputName,
-                                   const Mesh& mesh, const PanelSolver& solver,
-                                   Logger& logger) {
+bool TecplotPotentialWriter::write(const std::string& outputName, const Mesh& mesh,
+                                   const PanelSolver& solver, Logger& logger) {
     std::ofstream out(outputName, std::ios::out | std::ios::trunc);
     if (!out.is_open()) {
         logger.message("ERROR: Cannot open " + outputName);
@@ -37,8 +36,7 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
     out << "VARIABLES = \"X\", \"Y\", \"Z\", \"Phi_Tx\", \"Phi_Ty\", "
            "\"Phi_Tz\", \"Phi_Rx\", \"Phi_Ry\", \"Phi_Rz\", \"Normal_X\", "
            "\"Normal_Y\", \"Normal_Z\"\n";
-    out << "ZONE T=\"Boundary\", N=" << mesh.nodeCount()
-        << ", E=" << mesh.panelCount()
+    out << "ZONE T=\"Boundary\", N=" << mesh.nodeCount() << ", E=" << mesh.panelCount()
         << ", DATAPACKING=BLOCK, ZONETYPE=FEQUADRILATERAL, "
            "VARLOCATION=([4-12]=CELLCENTERED)\n";
 
@@ -64,8 +62,7 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
     const std::vector<Real>& potential = solver.potential();
     for (int dof = 0; dof < dofCount; ++dof) {
         for (int panel = 0; panel < panelCount; ++panel) {
-            values[panel] =
-                potential[static_cast<std::size_t>(dof) * panelCount + panel];
+            values[panel] = potential[static_cast<std::size_t>(dof) * panelCount + panel];
         }
         writeRealBlock(out, values);
     }
@@ -73,8 +70,7 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
     for (int axis = 0; axis < 3; ++axis) {
         for (int panel = 0; panel < panelCount; ++panel) {
             const Vec3& normal = mesh.panel(panel).normal();
-            values[panel] = (axis == 0) ? normal.x
-                                        : ((axis == 1) ? normal.y : normal.z);
+            values[panel] = (axis == 0) ? normal.x : ((axis == 1) ? normal.y : normal.z);
         }
         writeRealBlock(out, values);
     }
@@ -97,4 +93,4 @@ bool TecplotPotentialWriter::write(const std::string& outputName,
     return true;
 }
 
-}  // namespace panel
+} // namespace panel

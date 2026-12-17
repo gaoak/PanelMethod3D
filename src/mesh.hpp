@@ -28,4 +28,4 @@ private:
     std::vector<std::unique_ptr<Panel>> panelList;
 };
 
-}  // namespace panel
+} // namespace panel

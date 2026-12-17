@@ -27,23 +27,20 @@ bool gridAxisSize(Real axisMin, Real axisStep, Real axisMax, int& pointCount) {
         return false;
     }
     pointCount = static_cast<int>(std::llround(intervalCount)) + 1;
-    const Real endpoint =
-        axisMin + static_cast<Real>(pointCount - 1) * axisStep;
-    const Real tolerance =
-        Real(100) * std::numeric_limits<Real>::epsilon() *
-        std::max({Real(1), std::abs(axisMin), std::abs(axisMax)});
+    const Real endpoint = axisMin + static_cast<Real>(pointCount - 1) * axisStep;
+    const Real tolerance = Real(100) * std::numeric_limits<Real>::epsilon() *
+                           std::max({Real(1), std::abs(axisMin), std::abs(axisMax)});
     if (std::abs(endpoint - axisMax) > tolerance) {
         return false;
     }
     return true;
 }
 
-}  // namespace
+} // namespace
 
-bool FieldPotential::computeAndWrite(const std::string& outputName,
-                                     const Mesh& mesh,
-                                     const PanelSolver& solver,
-                                     const FieldBlock& block, Logger& logger) {
+bool FieldPotential::computeAndWrite(const std::string& outputName, const Mesh& mesh,
+                                     const PanelSolver& solver, const FieldBlock& block,
+                                     Logger& logger) {
     int xCount = 0;
     int yCount = 0;
     int zCount = 0;
@@ -62,13 +59,11 @@ bool FieldPotential::computeAndWrite(const std::string& outputName,
 
     const std::int64_t planeCount =
         static_cast<std::int64_t>(xCount) * static_cast<std::int64_t>(yCount);
-    const std::int64_t pointCount =
-        planeCount * static_cast<std::int64_t>(zCount);
+    const std::int64_t pointCount = planeCount * static_cast<std::int64_t>(zCount);
 
     std::vector<Real> fieldPhi;
     try {
-        fieldPhi.assign(static_cast<std::size_t>(pointCount) * dofCount,
-                        Real(0));
+        fieldPhi.assign(static_cast<std::size_t>(pointCount) * dofCount, Real(0));
     } catch (const std::bad_alloc&) {
         logger.message("ERROR: Cannot allocate field-potential arrays");
         return false;
@@ -95,23 +90,20 @@ bool FieldPotential::computeAndWrite(const std::string& outputName,
             Real source = 0;
             mesh.panel(panel).influence(point, doublet, source);
             for (int dof = 0; dof < dofCount; ++dof) {
-                const std::size_t index =
-                    static_cast<std::size_t>(dof) * panelCount + panel;
+                const std::size_t index = static_cast<std::size_t>(dof) * panelCount + panel;
                 values[dof] = values[dof] + doublet * potential[index];
                 values[dof] = values[dof] + source * sigma[index];
             }
         }
         for (int dof = 0; dof < dofCount; ++dof) {
             const std::size_t index =
-                static_cast<std::size_t>(dof) *
-                    static_cast<std::size_t>(pointCount) +
+                static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount) +
                 static_cast<std::size_t>(pointIndex);
             fieldPhi[index] = values[dof];
         }
     }
 
-    return TecplotFieldWriter::write(outputName, fieldPhi, xCount, yCount,
-                                     zCount, block, logger);
+    return TecplotFieldWriter::write(outputName, fieldPhi, xCount, yCount, zCount, block, logger);
 }
 
-}  // namespace panel
+} // namespace panel

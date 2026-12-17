@@ -27,22 +27,19 @@ void writeFloat64(std::ofstream& out, double value) {
 
 void writeBinaryString(std::ofstream& out, const std::string& text) {
     for (char character : text) {
-        writeInt32(out, static_cast<std::int32_t>(
-                            static_cast<unsigned char>(character)));
+        writeInt32(out, static_cast<std::int32_t>(static_cast<unsigned char>(character)));
     }
     writeInt32(out, 0);
 }
 
-}  // namespace
+} // namespace
 
-bool TecplotFieldWriter::write(const std::string& outputName,
-                               const std::vector<Real>& fieldPhi, int xCount,
-                               int yCount, int zCount,
-                               const FieldBlock& block, Logger& logger) {
+bool TecplotFieldWriter::write(const std::string& outputName, const std::vector<Real>& fieldPhi,
+                               int xCount, int yCount, int zCount, const FieldBlock& block,
+                               Logger& logger) {
     const std::int64_t planeCount =
         static_cast<std::int64_t>(xCount) * static_cast<std::int64_t>(yCount);
-    const std::int64_t pointCount =
-        planeCount * static_cast<std::int64_t>(zCount);
+    const std::int64_t pointCount = planeCount * static_cast<std::int64_t>(zCount);
 
     std::vector<Real> outputValues;
     try {
@@ -52,16 +49,14 @@ bool TecplotFieldWriter::write(const std::string& outputName,
         return false;
     }
 
-    std::ofstream out(outputName,
-                      std::ios::out | std::ios::binary | std::ios::trunc);
+    std::ofstream out(outputName, std::ios::out | std::ios::binary | std::ios::trunc);
     if (!out.is_open()) {
         logger.message("ERROR: Cannot open " + outputName);
         return false;
     }
 
     const std::array<const char*, 9> variableNames = {
-        "X", "Y", "Z", "Phi_Tx", "Phi_Ty", "Phi_Tz", "Phi_Rx", "Phi_Ry",
-        "Phi_Rz"};
+        "X", "Y", "Z", "Phi_Tx", "Phi_Ty", "Phi_Tz", "Phi_Rx", "Phi_Ry", "Phi_Rz"};
 
     out.write("#!TDV112", 8);
     writeInt32(out, 1);
@@ -98,14 +93,11 @@ bool TecplotFieldWriter::write(const std::string& outputName,
     writeInt32(out, -1);
 
     writeFloat64(out, static_cast<double>(block.xMin));
-    writeFloat64(out, static_cast<double>(
-                         block.xMin + static_cast<Real>(xCount - 1) * block.dx));
+    writeFloat64(out, static_cast<double>(block.xMin + static_cast<Real>(xCount - 1) * block.dx));
     writeFloat64(out, static_cast<double>(block.yMin));
-    writeFloat64(out, static_cast<double>(
-                         block.yMin + static_cast<Real>(yCount - 1) * block.dy));
+    writeFloat64(out, static_cast<double>(block.yMin + static_cast<Real>(yCount - 1) * block.dy));
     writeFloat64(out, static_cast<double>(block.zMin));
-    writeFloat64(out, static_cast<double>(
-                         block.zMin + static_cast<Real>(zCount - 1) * block.dz));
+    writeFloat64(out, static_cast<double>(block.zMin + static_cast<Real>(zCount - 1) * block.dz));
 
     for (int dof = 0; dof < dofCount; ++dof) {
         const std::size_t offset =
@@ -126,8 +118,7 @@ bool TecplotFieldWriter::write(const std::string& outputName,
     }
 
     for (int variable = 0; variable < 3; ++variable) {
-        for (std::int64_t pointIndex = 0; pointIndex < pointCount;
-             ++pointIndex) {
+        for (std::int64_t pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
             const std::int64_t zIndex = pointIndex / planeCount;
             const std::int64_t remainder = pointIndex % planeCount;
             const std::int64_t yIndex = remainder / xCount;
@@ -143,18 +134,17 @@ bool TecplotFieldWriter::write(const std::string& outputName,
                     block.zMin + static_cast<Real>(zIndex) * block.dz;
             }
         }
-        out.write(reinterpret_cast<const char*>(outputValues.data()),
-                  static_cast<std::streamsize>(
-                      static_cast<std::size_t>(pointCount) * sizeof(Real)));
+        out.write(
+            reinterpret_cast<const char*>(outputValues.data()),
+            static_cast<std::streamsize>(static_cast<std::size_t>(pointCount) * sizeof(Real)));
     }
 
     for (int dof = 0; dof < dofCount; ++dof) {
         const Real* pointer =
-            fieldPhi.data() +
-            static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount);
-        out.write(reinterpret_cast<const char*>(pointer),
-                  static_cast<std::streamsize>(
-                      static_cast<std::size_t>(pointCount) * sizeof(Real)));
+            fieldPhi.data() + static_cast<std::size_t>(dof) * static_cast<std::size_t>(pointCount);
+        out.write(
+            reinterpret_cast<const char*>(pointer),
+            static_cast<std::streamsize>(static_cast<std::size_t>(pointCount) * sizeof(Real)));
     }
 
     out.close();
@@ -165,4 +155,4 @@ bool TecplotFieldWriter::write(const std::string& outputName,
     return true;
 }
 
-}  // namespace panel
+} // namespace panel

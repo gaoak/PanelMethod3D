@@ -291,6 +291,12 @@ build.sh                     icpx/MKL 编译脚本
 run.sh                       OpenMP 运行示例
 ```
 
+代码格式由仓库根目录的 `.clang-format` 统一约定，使用 clang-format 18 格式化：
+
+```bash
+clang-format-18 -i src/*.cpp src/*.hpp
+```
+
 ## 9. 常见问题
 
 ### 程序提示找不到 `icpx`

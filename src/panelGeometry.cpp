@@ -10,36 +10,30 @@ Vec3 nodePosition(const std::vector<Vec3>& nodes, int oneBasedIndex) {
     return nodes[static_cast<std::size_t>(oneBasedIndex - 1)];
 }
 
-Real signedTetraVolume(const Vec3& first, const Vec3& second,
-                       const Vec3& third, const Vec3& reference) {
+Real signedTetraVolume(const Vec3& first, const Vec3& second, const Vec3& third,
+                       const Vec3& reference) {
     const Vec3 a = first - reference;
     const Vec3 b = second - reference;
     const Vec3 c = third - reference;
     return dot(a, cross(b, c)) / Real(6);
 }
 
-}  // namespace
+} // namespace
 
-Panel::Panel(int node1, int node2, int node3, int node4)
-    : nodeIds{node1, node2, node3, node4} {}
+Panel::Panel(int node1, int node2, int node3, int node4) : nodeIds{node1, node2, node3, node4} {}
 
 // ---------------------------------------------------------------------------
 // Triangle
 // ---------------------------------------------------------------------------
 
-void TrianglePanel::reverseOrientation() {
-    std::swap(nodeIds[1], nodeIds[2]);
-}
+void TrianglePanel::reverseOrientation() { std::swap(nodeIds[1], nodeIds[2]); }
 
-Real TrianglePanel::signedVolume(const std::vector<Vec3>& nodes,
-                                 const Vec3& reference) const {
-    return signedTetraVolume(nodePosition(nodes, nodeIds[0]),
-                             nodePosition(nodes, nodeIds[1]),
+Real TrianglePanel::signedVolume(const std::vector<Vec3>& nodes, const Vec3& reference) const {
+    return signedTetraVolume(nodePosition(nodes, nodeIds[0]), nodePosition(nodes, nodeIds[1]),
                              nodePosition(nodes, nodeIds[2]), reference);
 }
 
-bool TrianglePanel::buildGeometry(const std::vector<Vec3>& nodes,
-                                  std::string& errorMessage) {
+bool TrianglePanel::buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) {
     const Vec3 v1 = nodePosition(nodes, nodeIds[0]);
     const Vec3 v2 = nodePosition(nodes, nodeIds[1]);
     const Vec3 v3 = nodePosition(nodes, nodeIds[2]);
@@ -100,24 +94,19 @@ bool TrianglePanel::buildGeometry(const std::vector<Vec3>& nodes,
 // Quadrilateral
 // ---------------------------------------------------------------------------
 
-void QuadPanel::reverseOrientation() {
-    std::swap(nodeIds[1], nodeIds[3]);
-}
+void QuadPanel::reverseOrientation() { std::swap(nodeIds[1], nodeIds[3]); }
 
-Real QuadPanel::signedVolume(const std::vector<Vec3>& nodes,
-                             const Vec3& reference) const {
-    Real volume = signedTetraVolume(nodePosition(nodes, nodeIds[0]),
-                                    nodePosition(nodes, nodeIds[1]),
-                                    nodePosition(nodes, nodeIds[2]), reference);
-    volume = volume + signedTetraVolume(nodePosition(nodes, nodeIds[0]),
-                                        nodePosition(nodes, nodeIds[2]),
-                                        nodePosition(nodes, nodeIds[3]),
-                                        reference);
+Real QuadPanel::signedVolume(const std::vector<Vec3>& nodes, const Vec3& reference) const {
+    Real volume =
+        signedTetraVolume(nodePosition(nodes, nodeIds[0]), nodePosition(nodes, nodeIds[1]),
+                          nodePosition(nodes, nodeIds[2]), reference);
+    volume =
+        volume + signedTetraVolume(nodePosition(nodes, nodeIds[0]), nodePosition(nodes, nodeIds[2]),
+                                   nodePosition(nodes, nodeIds[3]), reference);
     return volume;
 }
 
-bool QuadPanel::buildGeometry(const std::vector<Vec3>& nodes,
-                              std::string& errorMessage) {
+bool QuadPanel::buildGeometry(const std::vector<Vec3>& nodes, std::string& errorMessage) {
     const Vec3 v1 = nodePosition(nodes, nodeIds[0]);
     const Vec3 v2 = nodePosition(nodes, nodeIds[1]);
     const Vec3 v3 = nodePosition(nodes, nodeIds[2]);
@@ -178,4 +167,4 @@ bool QuadPanel::buildGeometry(const std::vector<Vec3>& nodes,
     return true;
 }
 
-}  // namespace panel
+} // namespace panel
